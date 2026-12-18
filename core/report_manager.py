@@ -41,7 +41,7 @@ def _safe_filename_part(value: str) -> str:
     return cleaned or "test"
 
 
-def _relative_project_path(path: Path) -> str:
+def relative_project_path(path: Path) -> str:
     """优先返回相对项目根目录的 POSIX 路径。"""
     try:
         return path.relative_to(settings.PROJECT_ROOT).as_posix()
@@ -60,7 +60,7 @@ def attach_failure_screenshot(
     screenshot_path = settings.SCREENSHOTS_DIR / filename
     browser.save_screenshot(screenshot_path)
 
-    relative_path = _relative_project_path(screenshot_path)
+    relative_path = relative_project_path(screenshot_path)
     report.sections.append(("Failure screenshot path", relative_path))
 
     # pytest-html 的 image extra 需要 base64 内容才能嵌入自包含报告。

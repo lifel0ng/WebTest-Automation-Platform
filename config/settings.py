@@ -16,6 +16,8 @@ load_dotenv(PROJECT_ROOT / ".env")
 PROJECT_NAME = "WebTest Automation Platform"
 REPORTS_DIR = PROJECT_ROOT / "reports"
 SCREENSHOTS_DIR = PROJECT_ROOT / "screenshots"
+DATA_DIR = PROJECT_ROOT / "data"
+DATABASE_PATH = DATA_DIR / "webtest.db"
 
 # 当前统一用于练习自动化测试的公开网站。
 BASE_URL = "https://practicesoftwaretesting.com/"

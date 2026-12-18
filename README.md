@@ -4,9 +4,9 @@
 
 项目旨在将浏览器自动化、测试用例管理、测试执行、失败截图、HTML 测试报告、历史记录和可视化管理界面整合成一个完整的软件工具，而不是只提供零散的自动化脚本。
 
-> **当前状态：Phase 4（测试报告与失败截图）已完成。**
+> **当前状态：Phase 5（SQLite 测试历史）已完成。**
 >
-> 当前共有 15 条 pytest 测试，全部通过。每次运行测试都会自动生成自包含 HTML 报告，测试失败时会自动保存截图并关联到报告。下一步进入 Phase 5：SQLite 历史记录。
+> 当前共有 20 条 pytest 测试，全部通过。每次运行测试都会自动生成自包含 HTML 报告、自动保存失败截图，并将测试运行和用例结果写入 SQLite。下一步进入 Phase 6：Streamlit 管理与执行界面。
 >
 > 最后更新：2026-12-18
 
@@ -154,7 +154,7 @@ with BrowserManager(headless=True, timeout_ms=10_000) as browser:
 
 已添加页面对象层和首页测试：
 
-- `config/settings.py`：集中配置默认测试站点、页面超时时间和无界面模式。
+- `config/settings.py`：集中配置默认测试站点、页面超时时间、无界面模式、报告和截图目录以及 SQLite 数据库路径。
 - `pages/base_page.py`：封装页面对象公共的 URL 拼接、打开页面、读取标题和加载状态检查。
 - `pages/home_page.py`：封装首页搜索框、登录入口和商品列表检查。
 - `tests/test_homepage.py`：包含 2 条首页测试，验证 HTTP 200、页面标题、加载状态、搜索框、登录入口和商品列表。
@@ -186,20 +186,47 @@ with BrowserManager(headless=True, timeout_ms=10_000) as browser:
 - `tests/test_cart.py`：验证添加商品、数量从 1 改为 2 后总价正确，以及删除后购物车为空。
 - 测试会从首页获取第一个商品的详情链接，不硬编码商品 ID。
 
-至此，首页、登录、搜索和购物车四类业务测试全部完成。目前项目共有 15 条 pytest 测试。运行方式见[运行自动化测试](#运行自动化测试)。
+至此，首页、登录、搜索和购物车四类业务测试全部完成。目前项目共有 20 条 pytest 测试。运行方式见[运行自动化测试](#运行自动化测试)。
 
 ### HTML 测试报告与失败截图
 
 已集成 pytest-html 测试报告和失败截图机制：
 
 - `pytest.ini` 让每次 pytest 运行自动生成 `reports/report.html`，并启用 `--self-contained-html` 生成独立报告文件。
-- 根目录 `conftest.py` 实现报告钩子，设置报告标题，并加入项目名称、目标站点、测试开始时间和测试结束时间。
+- 根目录 `conftest.py` 实现报告和测试历史钩子：设置报告标题与测试时间摘要，并在测试执行时自动写入 SQLite。
 - `core/report_manager.py` 负责失败截图的文件命名、路径处理和报告附加内容。
 - 测试失败时，当前浏览器页面会保存到 `screenshots/`，文件名包含测试名称和时间戳。
 - 截图路径写入失败测试的报告日志，同时图片以 base64 嵌入报告，可在报告中直接点击查看。
 - pytest-html 默认展示测试总数、通过/失败/跳过数量、每条测试结果、耗时和失败原因。
 
 已使用临时失败测试验证：失败截图会真实生成，失败原因、截图路径和内嵌图片都会出现在报告中。验证后已删除临时测试和临时截图。
+
+### SQLite 测试历史
+
+已实现基于 SQLite 的测试历史记录：
+
+- 数据库文件：`data/webtest.db`。
+- `database/models.py`：定义 `TestCase`、`TestRun`、`TestResult`、`RunSummary`、`TestComparison` 数据模型。
+- `database/db_manager.py`：提供测试用例增删改查、测试运行创建与结束、结果写入、运行汇总、历史查询和批次比较。
+- 每次 pytest 运行都会自动创建一条测试运行记录，保存开始时间、结束时间、目标站点和报告路径。
+- 每条测试会自动登记为测试用例（按 pytest nodeid 去重），并保存状态、耗时、错误信息、截图路径和执行时间。
+- `tests/test_database.py`：包含 5 条测试，覆盖空库初始化、测试用例 CRUD、输入校验、运行汇总和批次比较。
+- 测试用例的 `status` 和 `actual_result` 保存最近一次执行结果。
+- `compare_runs()` 可以比较两次运行中同一用例的状态和耗时变化。
+- 自动登记的用例名称来自测试函数文档字符串，执行步骤记录为 pytest nodeid；这些信息可以在后续管理界面中编辑。
+- 当前完成的是数据层和自动记录，测试用例管理、历史对比和测试执行界面将在 Phase 6 中实现。
+
+查询最近运行记录示例：
+
+```python
+from database import DatabaseManager
+
+db = DatabaseManager()
+for run in db.list_run_summaries(limit=5):
+    print(run.id, run.total, run.passed, run.failed, run.skipped)
+```
+
+已通过真实测试验证：两次完整运行各写入 20 条结果，当前最新两次运行均为 20/20 通过；`compare_runs()` 返回了 20 条用例对比。测试失败场景也使用临时失败测试验证过，确认历史记录会保存错误信息和真实截图路径，验证后已清理探测数据。
 
 ## 系统架构（规划）
 
@@ -233,7 +260,7 @@ flowchart TD
 
 ## 项目结构
 
-当前仓库已经包含根目录下的初始化文件和 `.env.example`、`config/` 配置、`core/` 浏览器管理模块、`pages/` 页面对象层和 `tests/` 自动化测试。下面的目录树同时展示当前结构和后续目标结构，尚未创建的文件将在后续阶段逐步添加：
+当前仓库已经包含根目录下的 pytest 报告与历史钩子、`.env.example`、`config/` 配置、`core/` 浏览器与报告管理模块、`pages/` 页面对象层、`database/` 数据访问层和 `tests/` 自动化测试。下面的目录树同时展示当前结构和后续目标结构，尚未创建的文件将在后续阶段逐步添加：
 
 ```text
 WebTest-Automation-Platform/
@@ -266,10 +293,11 @@ WebTest-Automation-Platform/
 │   ├── fixtures/
 │   │   └── smoke_page.html
 │   ├── test_browser_manager.py
+│   ├── test_cart.py
+│   ├── test_database.py
 │   ├── test_homepage.py
 │   ├── test_login.py
-│   ├── test_search.py
-│   └── test_cart.py
+│   └── test_search.py
 ├── database/
 │   ├── __init__.py
 │   ├── db_manager.py
@@ -284,6 +312,7 @@ WebTest-Automation-Platform/
 ├── screenshots/
 │   └── .gitkeep
 └── data/
+    └── .gitkeep
 ```
 
 ## 环境要求与安装
@@ -349,7 +378,7 @@ Dependencies OK
 - Chromium 160.0.8195.19 可以正常启动并渲染本地测试页面。
 - Chromium 可以访问当前测试站点 `https://practicesoftwaretesting.com/`，返回 HTTP 200，页面标题包含 `Practice Software Testing` 和 `Toolshop`。
 
-当前项目已经完成依赖安装与导入验证、Chromium 安装与浏览器启动验证，并具备 15 条 pytest 自动化测试，覆盖浏览器层、首页、登录、搜索和购物车流程。测试运行会自动生成 HTML 报告并支持失败截图；SQLite 历史记录和 Streamlit 界面将在后续阶段实现。
+当前项目已经完成依赖安装与导入验证、Chromium 安装与浏览器启动验证，并具备 20 条 pytest 自动化测试，覆盖浏览器层、首页、登录、搜索、购物车和数据库层。测试运行会自动生成 HTML 报告、保存失败截图并写入 SQLite 历史记录；Streamlit 界面将在下一阶段实现。
 
 ### 配置登录测试账号
 
@@ -378,19 +407,20 @@ WEBTEST_USER_PASSWORD=你的演示账号密码
 python -m pytest -v
 ```
 
-当前共有 15 条测试。配置好本地 `.env` 后，正常结果的末尾为：
+当前共有 20 条测试。配置好本地 `.env` 后，正常结果的末尾为：
 
 ```text
-15 passed
+20 passed
 ```
 
-测试包含本地交互页面、浏览器层检查以及 Practice Software Testing 的首页、登录、搜索和购物车测试，因此完整运行需要能够访问该站点。未配置演示账号时，3 条依赖有效凭据的登录测试会被跳过。
+测试包含本地交互页面、浏览器层检查、数据库层检查以及 Practice Software Testing 的首页、登录、搜索和购物车测试，因此完整运行需要能够访问该站点。未配置演示账号时，3 条依赖有效凭据的登录测试会被跳过。
 
 每次运行测试都会自动生成 HTML 测试报告：
 
 - 报告文件：`reports/report.html`
 - 失败截图目录：`screenshots/`
 - 报告可直接在浏览器中打开；截图已嵌入报告，同时记录截图路径。
+- 测试运行和结果会自动写入 SQLite 数据库 `data/webtest.db`，该文件不会提交到 Git。
 
 在 PowerShell 中可以执行以下命令打开最新报告：
 
@@ -406,10 +436,10 @@ Start-Process reports\report.html
 - [x] Phase 2：浏览器自动化（BrowserManager、基础页面操作和浏览器层 pytest 测试）
 - [x] Phase 3：业务自动化测试（页面对象层及首页、登录、搜索、购物车测试）
 - [x] Phase 4：测试报告与失败截图（pytest-html、报告摘要、失败截图关联）
+- [x] Phase 5：SQLite 测试历史（数据模型、DatabaseManager、自动记录和批次比较）
 
 ### 后续路线图
 
-- [ ] Phase 5：建立 SQLite 数据库并保存测试执行记录
 - [ ] Phase 6：完成 Streamlit Dashboard、用例管理、测试执行和报告查看界面
 - [ ] Phase 7：完善错误处理、补充测试覆盖率并执行完整回归测试
 - [ ] Phase 8：补充最终文档、界面截图、示例测试报告并完成 GitHub 展示整理
