@@ -1,5 +1,259 @@
 # WebTest Automation Platform
 
-An automated web testing platform for running browser tests, recording results, and generating test reports.
+一个面向软件测试学习者与初级 QA 工程师的自动化 Web 测试平台，使用 **Python、Playwright、Pytest、SQLite 和 Streamlit** 构建。
 
-**Status:** Project setup in progress. Full documentation will be added as development continues.
+项目旨在将浏览器自动化、测试用例管理、测试执行、失败截图、HTML 测试报告、历史记录和可视化管理界面整合成一个完整的软件工具，而不是只提供零散的自动化脚本。
+
+> **当前状态：Phase 1（环境搭建）进行中。**
+>
+> 已完成 Windows 开发环境检查、项目目录和虚拟环境创建、核心依赖安装，以及 Git 与 GitHub 仓库初始化。Chromium 浏览器安装、浏览器自动化代码和后续模块将在后续阶段逐步完成。
+>
+> 最后更新：2026-12-18
+
+## 项目简介
+
+WebTest Automation Platform 是一个基于 Python 的 Web 自动化测试项目。它的目标是把测试人员日常需要的操作串联成一套完整流程：
+
+1. 访问并操作网页；
+2. 执行自动化测试并判断结果；
+3. 在失败时保存截图；
+4. 生成并查看 HTML 测试报告；
+5. 将测试记录保存到 SQLite；
+6. 通过 Streamlit 管理测试用例、运行测试和查看历史结果。
+
+项目面向正在学习 Python 与软件测试的学生、初级 QA 工程师，以及希望了解 Playwright 和 pytest 工程化实践的开发者。
+
+与单一、脚本化的浏览器自动化示例不同，本项目计划采用清晰的分层结构，将页面操作、测试逻辑、报告生成、数据存储和界面展示分别放在独立模块中，以便后续维护和扩展。
+
+## 核心功能规划
+
+> 以下为项目的目标功能。尚未完成的部分会在实现、验证并提交后才视为可用，实际进度请看[开发进度](#开发进度)。
+
+### 1. 浏览器自动化
+
+- 使用 Playwright 控制 Chromium 浏览器，自动打开指定 URL。
+- 支持点击网页元素、填写输入框、提交表单等页面交互。
+- 检查网页标题、指定文本是否存在、元素是否可见，以及页面是否正常加载。
+- 支持配置页面超时时间，并捕获浏览器运行中的异常。
+- 将常用页面操作封装到页面对象层，减少测试脚本中的重复代码。
+
+### 2. 测试用例管理
+
+- 每条测试用例至少包含：测试用例 ID、名称、功能模块、描述、测试步骤、预期结果、实际结果、测试状态和创建时间。
+- 测试状态包括 `PASS`、`FAIL` 和 `SKIP`。
+- 支持查看、添加、编辑和删除测试用例。
+
+### 3. 自动化测试场景
+
+计划覆盖以下四类 Web 测试场景：
+
+- **首页测试**：网站能否正常打开、页面标题是否正确、关键页面元素是否存在。
+- **登录测试**：正确账号能否登录、错误密码是否被拒绝、空用户名和空密码是否得到正确处理、登录成功后是否跳转到正确页面。
+- **搜索测试**：搜索功能是否正常、结果是否符合预期、无结果时是否显示正确提示。
+- **购物车测试**：商品能否加入购物车、数量是否正确、商品能否删除、总价是否正确。
+
+测试目标将使用公开练习网站或项目自行搭建的测试站点，不测试未经授权的商业网站。
+
+### 4. HTML 测试报告
+
+- 使用 pytest 和 pytest-html 生成 HTML 测试报告。
+- 报告计划展示项目名称、测试开始和结束时间、测试总数、通过数、失败数、跳过数。
+- 展示每条测试用例的执行结果、失败原因和截图路径。
+- 为失败截图提供可查看的入口，方便定位测试问题。
+
+### 5. 失败截图
+
+- 测试失败时自动捕获当前浏览器页面。
+- 截图保存到 `screenshots/` 目录。
+- 文件名包含测试用例名称和时间信息。
+- 截图路径与测试结果、数据库记录和 HTML 报告关联。
+
+### 6. 测试历史记录
+
+- 使用 SQLite 保存测试执行记录。
+- 记录测试运行 ID、测试用例 ID、执行时间、测试状态、执行耗时、错误信息和截图路径。
+- 支持查看历史记录，并比较不同测试批次的结果。
+
+### 7. 可视化管理界面
+
+使用 Streamlit 提供以下页面：
+
+- **Dashboard**：展示测试总数、成功率、失败数量、最近一次测试时间和结果统计图表。
+- **Test Cases**：查看、添加、编辑和删除测试用例。
+- **Run Tests**：输入目标网站 URL、选择测试模块、开始执行测试并查看执行状态。
+- **Test Reports**：查看历史测试报告、失败截图并下载 HTML 报告。
+- **Settings**：配置浏览器、测试超时时间、默认测试网站和报告保存位置。
+
+## 技术栈
+
+| 技术 | 当前使用版本 | 用途 |
+|---|---:|---|
+| Python | 3.14.6 | 核心开发语言 |
+| Playwright | 1.66.0 | 浏览器自动化 |
+| pytest | 9.2.0 | 测试执行与管理 |
+| pytest-html | 4.2.0 | HTML 测试报告 |
+| Streamlit | 1.68.0 | 用户操作界面 |
+| SQLite | Python 标准库 `sqlite3` | 测试记录数据库 |
+| Git / GitHub | Git 2.55.0 | 版本控制与项目托管 |
+
+主要依赖的版本已固定在 [requirements.txt](requirements.txt) 中，以便复现开发环境。当前已验证的开发环境为 **Windows 11 + Python 3.14.6**。
+
+## 系统架构（规划）
+
+```mermaid
+flowchart TD
+    UI["Streamlit 管理界面"] --> Runner["测试执行器"]
+    Runner --> Suite["pytest 测试套件"]
+    Suite --> Pages["页面对象层"]
+    Pages --> Browser["Playwright + Chromium"]
+    Suite --> Report["报告管理器"]
+    Report --> HTML["HTML 报告<br/>reports/"]
+    Report --> Shots["失败截图<br/>screenshots/"]
+    Report --> DB[("SQLite 测试记录")]
+    DB --> UI
+    HTML --> UI
+    Shots --> UI
+```
+
+各模块的职责如下：
+
+- `dashboard/`：Streamlit 管理界面，负责展示数据、管理测试用例和触发测试。
+- `core/`：浏览器管理、测试执行和报告管理逻辑。
+- `pages/`：页面对象层，封装页面元素定位和交互操作。
+- `tests/`：pytest 测试用例和测试配置。
+- `database/`：SQLite 数据库访问和测试记录模型。
+- `config/`：项目配置，包括浏览器、超时时间、默认站点和报告位置。
+- `utils/`：通用辅助函数。
+- `reports/`、`screenshots/`、`data/`：运行过程中生成的报告、截图和数据库文件。
+
+> 架构为当前设计规划，实际实现时可能根据测试和开发需要进行调整。
+
+## 项目结构（规划）
+
+当前仓库已经包含根目录下的 `.gitignore`、`README.md` 和 `requirements.txt`。下面的目录树表示项目的最终目标结构，其余文件将在后续阶段逐步创建：
+
+```text
+WebTest-Automation-Platform/
+├── .gitignore
+├── README.md
+├── requirements.txt
+├── main.py
+├── pytest.ini
+├── config/
+│   ├── __init__.py
+│   └── settings.py
+├── core/
+│   ├── __init__.py
+│   ├── browser_manager.py
+│   ├── test_runner.py
+│   └── report_manager.py
+├── pages/
+│   ├── __init__.py
+│   ├── base_page.py
+│   ├── home_page.py
+│   ├── login_page.py
+│   ├── search_page.py
+│   └── cart_page.py
+├── tests/
+│   ├── __init__.py
+│   ├── conftest.py
+│   ├── test_homepage.py
+│   ├── test_login.py
+│   ├── test_search.py
+│   └── test_cart.py
+├── database/
+│   ├── __init__.py
+│   ├── db_manager.py
+│   └── models.py
+├── dashboard/
+│   └── app.py
+├── utils/
+│   ├── __init__.py
+│   └── helpers.py
+├── reports/
+├── screenshots/
+└── data/
+```
+
+## 环境要求与安装
+
+### 环境要求
+
+- Windows 11（当前开发与验证环境）
+- Python 3.14.6
+- Git
+- 能够访问 PyPI 和 Playwright 浏览器下载源
+- 能够访问所选用的测试网站
+
+### 安装步骤
+
+在 PowerShell 中执行：
+
+```powershell
+git clone https://github.com/lifel0ng/WebTest-Automation-Platform.git
+cd WebTest-Automation-Platform
+py -3.14 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+激活成功后，命令行提示符前会出现 `(.venv)`。
+
+注意：
+
+- 如果系统提示找不到 `python`，请确认 Python 和 `py` 启动器已正确安装。
+- 如果 `python` 被 Windows 应用商店的占位程序接管，创建虚拟环境时应使用 `py -3.14 -m venv .venv`。激活虚拟环境后，`python` 会指向项目自己的解释器。
+- 如果 PowerShell 阻止运行激活脚本，可以直接使用 `.venv\Scripts\python.exe -m pip install -r requirements.txt`，或者调整当前用户的执行策略。
+
+### 当前阶段的环境验证
+
+在虚拟环境激活后，可以执行：
+
+```powershell
+python -c "import playwright, pytest, pytest_html, streamlit; print('Dependencies OK')"
+```
+
+预期输出：
+
+```text
+Dependencies OK
+```
+
+当前项目已经完成依赖安装和导入验证，但尚未实现自动化测试、HTML 报告和 Streamlit 界面，因此暂时没有测试执行或界面启动命令。相关命令会在对应功能完成并经过实际验证后补充到本节。
+
+## 开发进度
+
+### 当前阶段：Phase 1 环境搭建
+
+- [x] 检查 Windows 开发环境
+- [x] 创建项目目录和 `.venv` 虚拟环境
+- [x] 安装并验证 Python 依赖
+- [x] 初始化本地 Git 仓库并推送到 GitHub
+- [ ] 安装 Playwright Chromium 并验证浏览器能够启动
+
+### 后续路线图
+
+- [ ] Phase 2：实现浏览器管理模块和第一个自动化测试
+- [ ] Phase 3：建立测试用例系统并实现首页、登录、搜索、购物车测试
+- [ ] Phase 4：集成 pytest-html 报告和失败截图
+- [ ] Phase 5：建立 SQLite 数据库并保存测试执行记录
+- [ ] Phase 6：完成 Streamlit Dashboard、用例管理、测试执行和报告查看界面
+- [ ] Phase 7：完善错误处理、补充测试覆盖率并执行完整回归测试
+- [ ] Phase 8：补充最终文档、界面截图、示例测试报告并完成 GitHub 展示整理
+
+## 设计原则
+
+- **真实执行**：测试状态、报告内容和截图都必须来自实际运行，不使用虚构结果填充报告。
+- **安全合规**：只测试公开练习网站或已获得授权的站点；不提交真实密码、API Key 等敏感信息。
+- **分层设计**：页面对象、测试逻辑、浏览器管理、报告、数据库和界面各自职责清晰。
+- **可复现安装**：依赖版本固定在 `requirements.txt` 中。
+- **版本控制规范**：`.venv/`、`.env`、本地数据库、运行时报告和截图不提交到 Git。
+- **阶段验证**：每个阶段先通过本地验证，再提交和推送；GitHub 提交历史用于记录真实开发进度。
+
+## 作者
+
+- GitHub：[@lifel0ng](https://github.com/lifel0ng)
+- 项目仓库：[WebTest-Automation-Platform](https://github.com/lifel0ng/WebTest-Automation-Platform)
+
+本项目是个人学习与求职作品集项目，目前正在持续开发中。
