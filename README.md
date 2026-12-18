@@ -4,9 +4,9 @@
 
 项目旨在将浏览器自动化、测试用例管理、测试执行、失败截图、HTML 测试报告、历史记录和可视化管理界面整合成一个完整的软件工具，而不是只提供零散的自动化脚本。
 
-> **当前状态：Phase 1（环境搭建）进行中。**
+> **当前状态：Phase 1（环境搭建）已完成。**
 >
-> 已完成 Windows 开发环境检查、项目目录和虚拟环境创建、核心依赖安装，以及 Git 与 GitHub 仓库初始化。Chromium 浏览器安装、浏览器自动化代码和后续模块将在后续阶段逐步完成。
+> 已完成 Windows 开发环境检查、项目目录和虚拟环境创建、核心依赖安装、Chromium 浏览器安装和启动验证，以及 Git 与 GitHub 仓库初始化。Phase 2 浏览器自动化开发将在下一步开始。
 >
 > 最后更新：2026-12-18
 
@@ -90,6 +90,7 @@ WebTest Automation Platform 是一个基于 Python 的 Web 自动化测试项目
 |---|---:|---|
 | Python | 3.14.6 | 核心开发语言 |
 | Playwright | 1.66.0 | 浏览器自动化 |
+| Chromium（Chrome for Testing） | 160.0.8195.19 | 自动化测试目标浏览器 |
 | pytest | 9.2.0 | 测试执行与管理 |
 | pytest-html | 4.2.0 | HTML 测试报告 |
 | Streamlit | 1.68.0 | 用户操作界面 |
@@ -196,6 +197,7 @@ py -3.14 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
+python -m playwright install chromium
 ```
 
 激活成功后，命令行提示符前会出现 `(.venv)`。
@@ -205,6 +207,17 @@ python -m pip install -r requirements.txt
 - 如果系统提示找不到 `python`，请确认 Python 和 `py` 启动器已正确安装。
 - 如果 `python` 被 Windows 应用商店的占位程序接管，创建虚拟环境时应使用 `py -3.14 -m venv .venv`。激活虚拟环境后，`python` 会指向项目自己的解释器。
 - 如果 PowerShell 阻止运行激活脚本，可以直接使用 `.venv\Scripts\python.exe -m pip install -r requirements.txt`，或者调整当前用户的执行策略。
+
+Chromium 浏览器会安装到当前用户的 Playwright 浏览器缓存目录（Windows 默认位于 `%LOCALAPPDATA%\ms-playwright`），不会进入项目目录或 Git 仓库。
+
+如果官方浏览器下载地址连接失败或长时间停留在 0%，可以在当前 PowerShell 会话中临时设置国内镜像后重试：
+
+```powershell
+$env:PLAYWRIGHT_DOWNLOAD_HOST = "https://cdn.npmmirror.com/binaries/playwright"
+python -m playwright install chromium
+```
+
+该镜像为第三方源；官方网络可用时建议优先使用官方下载地址。
 
 ### 当前阶段的环境验证
 
@@ -220,17 +233,24 @@ python -c "import playwright, pytest, pytest_html, streamlit; print('Dependencie
 Dependencies OK
 ```
 
-当前项目已经完成依赖安装和导入验证，但尚未实现自动化测试、HTML 报告和 Streamlit 界面，因此暂时没有测试执行或界面启动命令。相关命令会在对应功能完成并经过实际验证后补充到本节。
+此外，以下环境项已经过实际验证：
+
+- Chromium 160.0.8195.19 可以正常启动并渲染本地测试页面。
+- Chromium 可以访问公开练习网站 `https://www.saucedemo.com/`，返回 HTTP 200，页面标题为 `Swag Labs`，登录按钮存在。
+
+当前项目已经完成依赖安装与导入验证、Chromium 安装与浏览器启动验证，但尚未实现自动化测试、HTML 报告和 Streamlit 界面，因此暂时没有测试执行或界面启动命令。相关命令会在对应功能完成并经过实际验证后补充到本节。
 
 ## 开发进度
 
-### 当前阶段：Phase 1 环境搭建
+### 当前阶段：Phase 1 环境搭建（已完成）
 
 - [x] 检查 Windows 开发环境
 - [x] 创建项目目录和 `.venv` 虚拟环境
 - [x] 安装并验证 Python 依赖
 - [x] 初始化本地 Git 仓库并推送到 GitHub
-- [ ] 安装 Playwright Chromium 并验证浏览器能够启动
+- [x] 安装 Playwright Chromium 并验证浏览器能够启动
+
+Phase 1 已全部完成，接下来进入 Phase 2：浏览器自动化。
 
 ### 后续路线图
 
