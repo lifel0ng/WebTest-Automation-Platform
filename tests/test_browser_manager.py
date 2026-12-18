@@ -43,3 +43,18 @@ def test_missing_element_raises_clear_error(browser: BrowserManager) -> None:
 
     with pytest.raises(BrowserManagerError, match="点击元素失败"):
         browser.click("#does-not-exist")
+
+
+def test_screenshot_saves_png(
+    browser: BrowserManager,
+    tmp_path: Path,
+) -> None:
+    """截图方法应保存有效的 PNG 文件。"""
+    browser.open_page(SMOKE_PAGE_URI)
+
+    target = tmp_path / "smoke.png"
+    result = browser.save_screenshot(target)
+
+    assert result == target
+    assert target.is_file()
+    assert target.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")

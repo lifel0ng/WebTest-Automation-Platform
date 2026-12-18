@@ -4,9 +4,9 @@
 
 项目旨在将浏览器自动化、测试用例管理、测试执行、失败截图、HTML 测试报告、历史记录和可视化管理界面整合成一个完整的软件工具，而不是只提供零散的自动化脚本。
 
-> **当前状态：Phase 3（业务自动化测试）已完成。**
+> **当前状态：Phase 4（测试报告与失败截图）已完成。**
 >
-> 首页、登录、搜索和购物车四类业务测试均已实现，当前共有 14 条 pytest 测试，全部通过。下一步进入 Phase 4：集成 pytest-html 测试报告和失败截图。
+> 当前共有 15 条 pytest 测试，全部通过。每次运行测试都会自动生成自包含 HTML 报告，测试失败时会自动保存截图并关联到报告。下一步进入 Phase 5：SQLite 历史记录。
 >
 > 最后更新：2026-12-18
 
@@ -122,6 +122,7 @@ WebTest Automation Platform 是一个基于 Python 的 Web 自动化测试项目
 - 启动和关闭 Chromium，支持使用 `with` 上下文管理器自动清理资源。
 - 打开 URL、等待 DOM 加载，并支持设置页面导航和元素操作超时时间。
 - 点击元素、填写输入框、提交表单和读取元素文本。
+- 保存当前页面截图，用于测试失败时附加到报告中。
 - 检查页面标题、页面是否加载、指定文本是否存在以及元素是否可见。
 - 将 Playwright 的底层异常转换为统一的 `BrowserManagerError`。
 - 提供 `page` 属性，方便后续页面对象层和测试代码进行更高级的 Playwright 操作。
@@ -145,7 +146,7 @@ with BrowserManager(headless=True, timeout_ms=10_000) as browser:
 
 - `tests/conftest.py`：为每个测试创建独立的 Chromium 浏览器，并在测试结束后关闭。
 - `tests/fixtures/smoke_page.html`：用于验证页面交互的本地测试页面。
-- `tests/test_browser_manager.py`：包含 3 条本地测试，覆盖页面检查、页面交互和异常处理。
+- `tests/test_browser_manager.py`：包含 4 条本地测试，覆盖页面检查、页面交互、异常处理和截图保存。
 
 这些浏览器层测试不依赖外部网站；真实站点验证由首页测试承担。运行方式与最新结果见[运行自动化测试](#运行自动化测试)。
 
@@ -185,7 +186,20 @@ with BrowserManager(headless=True, timeout_ms=10_000) as browser:
 - `tests/test_cart.py`：验证添加商品、数量从 1 改为 2 后总价正确，以及删除后购物车为空。
 - 测试会从首页获取第一个商品的详情链接，不硬编码商品 ID。
 
-至此，首页、登录、搜索和购物车四类业务测试全部完成。目前项目共有 14 条 pytest 测试。运行方式见[运行自动化测试](#运行自动化测试)。
+至此，首页、登录、搜索和购物车四类业务测试全部完成。目前项目共有 15 条 pytest 测试。运行方式见[运行自动化测试](#运行自动化测试)。
+
+### HTML 测试报告与失败截图
+
+已集成 pytest-html 测试报告和失败截图机制：
+
+- `pytest.ini` 让每次 pytest 运行自动生成 `reports/report.html`，并启用 `--self-contained-html` 生成独立报告文件。
+- 根目录 `conftest.py` 实现报告钩子，设置报告标题，并加入项目名称、目标站点、测试开始时间和测试结束时间。
+- `core/report_manager.py` 负责失败截图的文件命名、路径处理和报告附加内容。
+- 测试失败时，当前浏览器页面会保存到 `screenshots/`，文件名包含测试名称和时间戳。
+- 截图路径写入失败测试的报告日志，同时图片以 base64 嵌入报告，可在报告中直接点击查看。
+- pytest-html 默认展示测试总数、通过/失败/跳过数量、每条测试结果、耗时和失败原因。
+
+已使用临时失败测试验证：失败截图会真实生成，失败原因、截图路径和内嵌图片都会出现在报告中。验证后已删除临时测试和临时截图。
 
 ## 系统架构（规划）
 
@@ -211,7 +225,7 @@ flowchart TD
 - `pages/`：页面对象层，封装页面元素定位和交互操作。
 - `tests/`：pytest 测试用例和测试配置。
 - `database/`：SQLite 数据库访问和测试记录模型。
-- `config/`：项目配置；当前包含默认测试站点、页面超时时间和无界面模式，后续会加入报告位置和用户设置。
+- `config/`：项目配置；当前包含默认测试站点、页面超时时间、无界面模式、报告目录和截图目录，后续会加入用户设置。
 - `utils/`：通用辅助函数。
 - `reports/`、`screenshots/`、`data/`：运行过程中生成的报告、截图和数据库文件。
 
@@ -229,6 +243,7 @@ WebTest-Automation-Platform/
 ├── requirements.txt
 ├── main.py
 ├── pytest.ini
+├── conftest.py
 ├── config/
 │   ├── __init__.py
 │   └── settings.py
@@ -265,7 +280,9 @@ WebTest-Automation-Platform/
 │   ├── __init__.py
 │   └── helpers.py
 ├── reports/
+│   └── .gitkeep
 ├── screenshots/
+│   └── .gitkeep
 └── data/
 ```
 
@@ -332,7 +349,7 @@ Dependencies OK
 - Chromium 160.0.8195.19 可以正常启动并渲染本地测试页面。
 - Chromium 可以访问当前测试站点 `https://practicesoftwaretesting.com/`，返回 HTTP 200，页面标题包含 `Practice Software Testing` 和 `Toolshop`。
 
-当前项目已经完成依赖安装与导入验证、Chromium 安装与浏览器启动验证，并具备 14 条 pytest 自动化测试，覆盖浏览器层、首页、登录、搜索和购物车流程。HTML 测试报告、SQLite 历史记录和 Streamlit 界面将在后续阶段实现。
+当前项目已经完成依赖安装与导入验证、Chromium 安装与浏览器启动验证，并具备 15 条 pytest 自动化测试，覆盖浏览器层、首页、登录、搜索和购物车流程。测试运行会自动生成 HTML 报告并支持失败截图；SQLite 历史记录和 Streamlit 界面将在后续阶段实现。
 
 ### 配置登录测试账号
 
@@ -361,13 +378,25 @@ WEBTEST_USER_PASSWORD=你的演示账号密码
 python -m pytest -v
 ```
 
-当前共有 14 条测试。配置好本地 `.env` 后，正常结果的末尾为：
+当前共有 15 条测试。配置好本地 `.env` 后，正常结果的末尾为：
 
 ```text
-14 passed
+15 passed
 ```
 
 测试包含本地交互页面、浏览器层检查以及 Practice Software Testing 的首页、登录、搜索和购物车测试，因此完整运行需要能够访问该站点。未配置演示账号时，3 条依赖有效凭据的登录测试会被跳过。
+
+每次运行测试都会自动生成 HTML 测试报告：
+
+- 报告文件：`reports/report.html`
+- 失败截图目录：`screenshots/`
+- 报告可直接在浏览器中打开；截图已嵌入报告，同时记录截图路径。
+
+在 PowerShell 中可以执行以下命令打开最新报告：
+
+```powershell
+Start-Process reports\report.html
+```
 
 ## 开发进度
 
@@ -376,10 +405,10 @@ python -m pytest -v
 - [x] Phase 1：环境搭建（Windows 环境、虚拟环境、依赖、Chromium 和 Git/GitHub）
 - [x] Phase 2：浏览器自动化（BrowserManager、基础页面操作和浏览器层 pytest 测试）
 - [x] Phase 3：业务自动化测试（页面对象层及首页、登录、搜索、购物车测试）
+- [x] Phase 4：测试报告与失败截图（pytest-html、报告摘要、失败截图关联）
 
 ### 后续路线图
 
-- [ ] Phase 4：集成 pytest-html 报告和失败截图
 - [ ] Phase 5：建立 SQLite 数据库并保存测试执行记录
 - [ ] Phase 6：完成 Streamlit Dashboard、用例管理、测试执行和报告查看界面
 - [ ] Phase 7：完善错误处理、补充测试覆盖率并执行完整回归测试

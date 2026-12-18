@@ -9,7 +9,7 @@ from core.browser_manager import BrowserManager
 
 
 @pytest.fixture
-def browser() -> Iterator[BrowserManager]:
+def browser(request: pytest.FixtureRequest) -> Iterator[BrowserManager]:
     """为每个测试提供独立的 Chromium 浏览器实例。
 
     测试结束后自动关闭浏览器，避免页面内容和登录状态在测试之间互相影响。
@@ -18,6 +18,8 @@ def browser() -> Iterator[BrowserManager]:
         headless=settings.HEADLESS,
         timeout_ms=settings.DEFAULT_TIMEOUT_MS,
     ) as browser_manager:
+        # 项目级 pytest 钩子会在测试失败时通过该属性读取浏览器并截图。
+        request.node._webtest_browser = browser_manager
         yield browser_manager
 
 

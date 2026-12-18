@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from types import TracebackType
 
 from playwright.sync_api import (
@@ -232,6 +233,30 @@ class BrowserManager:
             return self._require_page().locator(selector).inner_text()
         except PlaywrightError as exc:
             raise BrowserManagerError(f"获取元素文本失败: {selector}") from exc
+
+    def save_screenshot(
+        self,
+        path: str | Path,
+        full_page: bool = True,
+    ) -> Path:
+        """保存当前页面截图，返回实际保存的文件路径。
+
+        参数:
+            path: 截图文件路径，父目录不存在时会自动创建。
+            full_page: 是否保存整个页面；默认 True。
+        """
+        target_path = Path(path)
+        try:
+            target_path.parent.mkdir(parents=True, exist_ok=True)
+            self._require_page().screenshot(
+                path=str(target_path),
+                full_page=full_page,
+            )
+        except (OSError, PlaywrightError) as exc:
+            raise BrowserManagerError(
+                f"保存页面截图失败: {target_path}"
+            ) from exc
+        return target_path
 
     # ------------------------------------------------------------------
     # 页面检查

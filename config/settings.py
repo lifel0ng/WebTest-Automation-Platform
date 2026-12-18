@@ -12,6 +12,11 @@ from dotenv import load_dotenv
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(PROJECT_ROOT / ".env")
 
+# 项目名称和运行产物目录。
+PROJECT_NAME = "WebTest Automation Platform"
+REPORTS_DIR = PROJECT_ROOT / "reports"
+SCREENSHOTS_DIR = PROJECT_ROOT / "screenshots"
+
 # 当前统一用于练习自动化测试的公开网站。
 BASE_URL = "https://practicesoftwaretesting.com/"
 
