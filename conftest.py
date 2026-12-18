@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import shutil
 import warnings
 from datetime import datetime
 from pathlib import Path
@@ -124,9 +126,11 @@ def pytest_sessionstart(session) -> None:
         report_path = str(
             getattr(session.config.option, "htmlpath", "") or ""
         )
+        run_id = (os.getenv("WEBTEST_RUN_ID") or "").strip() or None
         test_run = database.create_run(
             target_url=settings.BASE_URL,
             report_path=report_path,
+            run_id=run_id,
         )
     except DatabaseManagerError as exc:
         warnings.warn(f"无法创建测试历史记录: {exc}", RuntimeWarning)
@@ -136,8 +140,43 @@ def pytest_sessionstart(session) -> None:
     _HISTORY_RUN_ID = test_run.id
 
 
+def _archive_html_report(session) -> None:
+    """把本次 HTML 报告复制到按运行 ID 命名的归档文件。"""
+    if _HISTORY_DB is None or _HISTORY_RUN_ID is None:
+        return
+
+    html_path = getattr(session.config.option, "htmlpath", "") or ""
+    if not html_path:
+        return
+
+    source = Path(html_path)
+    if not source.is_absolute():
+        invocation_dir = getattr(
+            session.config.invocation_params,
+            "dir",
+            settings.PROJECT_ROOT,
+        )
+        source = Path(invocation_dir) / source
+    if not source.is_file():
+        return
+
+    archive_dir = settings.REPORTS_DIR / "archive"
+    archive_path = archive_dir / f"{_HISTORY_RUN_ID}.html"
+    try:
+        archive_dir.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, archive_path)
+        _HISTORY_DB.update_run_report_path(
+            _HISTORY_RUN_ID,
+            report_manager.relative_project_path(archive_path),
+        )
+    except (OSError, DatabaseManagerError) as exc:
+        warnings.warn(f"归档 HTML 测试报告失败: {exc}", RuntimeWarning)
+
+
+@pytest.hookimpl(tryfirst=True, hookwrapper=True)
 def pytest_sessionfinish(session, exitstatus) -> None:
-    """写入测试运行结束时间并释放当前运行状态。"""
+    """报告生成后写入结束时间、归档 HTML 报告并释放运行状态。"""
+    yield
     global _HISTORY_DB, _HISTORY_RUN_ID
 
     if _HISTORY_DB is not None and _HISTORY_RUN_ID is not None:
@@ -145,6 +184,7 @@ def pytest_sessionfinish(session, exitstatus) -> None:
             _HISTORY_DB.finish_run(_HISTORY_RUN_ID)
         except DatabaseManagerError as exc:
             warnings.warn(f"无法完成测试历史记录: {exc}", RuntimeWarning)
+        _archive_html_report(session)
 
     _HISTORY_DB = None
     _HISTORY_RUN_ID = None

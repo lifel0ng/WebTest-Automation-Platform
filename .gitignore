@@ -24,11 +24,12 @@ dist/
 !.env.example
 .streamlit/secrets.toml
 
-# Local database files
+# Local database files and user settings
 data/*.db
 data/*.db-*
 data/*.sqlite
 data/*.sqlite3
+data/user_settings.json
 
 # Generated test artifacts
 reports/*

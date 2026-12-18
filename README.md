@@ -4,9 +4,9 @@
 
 项目旨在将浏览器自动化、测试用例管理、测试执行、失败截图、HTML 测试报告、历史记录和可视化管理界面整合成一个完整的软件工具，而不是只提供零散的自动化脚本。
 
-> **当前状态：Phase 5（SQLite 测试历史）已完成。**
+> **当前状态：Phase 6（Streamlit 管理与执行界面）已完成。**
 >
-> 当前共有 20 条 pytest 测试，全部通过。每次运行测试都会自动生成自包含 HTML 报告、自动保存失败截图，并将测试运行和用例结果写入 SQLite。下一步进入 Phase 6：Streamlit 管理与执行界面。
+> 项目现在包含完整的 Streamlit 管理界面：Dashboard、Test Cases、Run Tests、Test Reports 和 Settings。当前共有 20 条 pytest 测试，全部通过；测试运行会生成自包含 HTML 报告、保存失败截图、写入 SQLite，并按运行归档报告。下一步进入 Phase 7：完善错误处理、补充测试覆盖率并执行完整回归测试。
 >
 > 最后更新：2026-12-18
 
@@ -95,7 +95,7 @@ WebTest Automation Platform 是一个基于 Python 的 Web 自动化测试项目
 - 商品搜索；
 - 商品详情页、加入购物车和购物车页面。
 
-默认测试站点地址集中定义在 `config/settings.py` 的 `BASE_URL` 中。站点版本或页面结构调整后，页面对象中的选择器和测试预期需要同步维护。
+默认测试站点地址集中定义在 `config/settings.py` 的 `BASE_URL` 中，并可通过 `WEBTEST_BASE_URL` 环境变量覆盖。站点版本或页面结构调整后，页面对象中的选择器和测试预期需要同步维护。
 
 ## 技术栈
 
@@ -107,6 +107,7 @@ WebTest Automation Platform 是一个基于 Python 的 Web 自动化测试项目
 | pytest | 9.2.0 | 测试执行与管理 |
 | pytest-html | 4.2.0 | HTML 测试报告 |
 | Streamlit | 1.68.0 | 用户操作界面 |
+| Pandas | 3.1.2 | 界面表格、统计图表数据处理 |
 | python-dotenv | 1.2.4 | 读取本地 `.env` 配置 |
 | SQLite | Python 标准库 `sqlite3` | 测试记录数据库 |
 | Git / GitHub | Git 2.55.0 | 版本控制与项目托管 |
@@ -193,11 +194,12 @@ with BrowserManager(headless=True, timeout_ms=10_000) as browser:
 已集成 pytest-html 测试报告和失败截图机制：
 
 - `pytest.ini` 让每次 pytest 运行自动生成 `reports/report.html`，并启用 `--self-contained-html` 生成独立报告文件。
-- 根目录 `conftest.py` 实现报告和测试历史钩子：设置报告标题与测试时间摘要，并在测试执行时自动写入 SQLite。
+- 根目录 `conftest.py` 实现报告和测试历史钩子：设置报告标题与测试时间摘要，在测试执行时写入 SQLite，并在报告生成后归档本次报告。
 - `core/report_manager.py` 负责失败截图的文件命名、路径处理和报告附加内容。
 - 测试失败时，当前浏览器页面会保存到 `screenshots/`，文件名包含测试名称和时间戳。
 - 截图路径写入失败测试的报告日志，同时图片以 base64 嵌入报告，可在报告中直接点击查看。
 - pytest-html 默认展示测试总数、通过/失败/跳过数量、每条测试结果、耗时和失败原因。
+- 每次运行结束后，报告会归档到 `reports/archive/<运行 ID>.html`，SQLite 中该运行的报告路径也会更新。
 
 已使用临时失败测试验证：失败截图会真实生成，失败原因、截图路径和内嵌图片都会出现在报告中。验证后已删除临时测试和临时截图。
 
@@ -213,8 +215,8 @@ with BrowserManager(headless=True, timeout_ms=10_000) as browser:
 - `tests/test_database.py`：包含 5 条测试，覆盖空库初始化、测试用例 CRUD、输入校验、运行汇总和批次比较。
 - 测试用例的 `status` 和 `actual_result` 保存最近一次执行结果。
 - `compare_runs()` 可以比较两次运行中同一用例的状态和耗时变化。
-- 自动登记的用例名称来自测试函数文档字符串，执行步骤记录为 pytest nodeid；这些信息可以在后续管理界面中编辑。
-- 当前完成的是数据层和自动记录，测试用例管理、历史对比和测试执行界面将在 Phase 6 中实现。
+- 自动登记的用例名称来自测试函数文档字符串，执行步骤记录为 pytest nodeid；这些信息可以在 Test Cases 页面中编辑。
+- 数据层已经接入 Test Cases、Test Reports 和 Run Tests 页面，测试用例管理、历史对比和界面执行均已可用。
 
 查询最近运行记录示例：
 
@@ -226,41 +228,73 @@ for run in db.list_run_summaries(limit=5):
     print(run.id, run.total, run.passed, run.failed, run.skipped)
 ```
 
-已通过真实测试验证：两次完整运行各写入 20 条结果，当前最新两次运行均为 20/20 通过；`compare_runs()` 返回了 20 条用例对比。测试失败场景也使用临时失败测试验证过，确认历史记录会保存错误信息和真实截图路径，验证后已清理探测数据。
+阶段验证时，连续两次完整运行各写入 20 条结果且均为 20/20 通过；`compare_runs()` 返回了 20 条用例对比。测试失败场景也使用临时失败测试验证过，确认历史记录会保存错误信息和真实截图路径，验证后已清理探测数据。
 
-## 系统架构（规划）
+### Streamlit 管理界面
+
+已实现完整的 Streamlit 管理界面，入口为 `dashboard/app.py`，也可以通过根目录 `main.py` 启动。
+
+界面包含五个页面：
+
+| 页面 | 主要功能 |
+|---|---|
+| Dashboard | 展示测试用例数、测试批次数、最近通过率、最近失败数、通过率趋势、最近运行列表和用例状态分布 |
+| Test Cases | 查看和筛选测试用例，新增、编辑、删除用例；删除时会提示同时删除历史结果 |
+| Run Tests | 选择 pytest 模块和目标 URL，实时显示执行日志，完成后展示统计结果与运行 ID |
+| Test Reports | 查看每次运行的结果、耗时和错误信息；查看失败截图；比较两个批次；下载或预览归档 HTML 报告 |
+| Settings | 修改界面默认 URL、无头模式和超时时间；查看凭据配置状态、数据文件位置和环境默认值 |
+
+主要实现文件：
+
+- `dashboard/app.py`：页面配置、侧边栏导航和页面分发。
+- `dashboard/views/`：五个页面的渲染逻辑。
+- `dashboard/ui_helpers.py`：时间、耗时、状态、路径和提示信息的公共格式化函数。
+- `core/test_runner.py`：在独立子进程中运行 pytest，通过回调实时返回控制台输出。
+- `config/user_settings.py`：保存和读取界面本地设置。
+- `main.py`：启动 Streamlit 应用的命令行入口。
+
+运行测试时：
+
+- 使用 `WEBTEST_RUN_ID`、`WEBTEST_BASE_URL`、`WEBTEST_HEADLESS` 和 `WEBTEST_TIMEOUT_MS` 为本次子进程传递参数。
+- 测试结果自动写入 SQLite，运行结束后 HTML 报告归档为 `reports/archive/<运行 ID>.html`。
+- 界面设置保存在 `data/user_settings.json`，该文件被 Git 忽略，只影响从界面发起的测试运行。
+
+已使用真实 Chromium 浏览器和 Playwright 对界面进行验证，包括新增、编辑、删除测试用例；选择模块并实时运行测试；查看历史结果和批次对比；预览 HTML 报告；查看失败原因和失败截图；保存和恢复 Settings 设置。验证过程中产生的临时用例、探测测试和历史数据均已清理，并重新执行了完整回归测试。
+
+## 系统架构
 
 ```mermaid
 flowchart TD
-    UI["Streamlit 管理界面"] --> Runner["测试执行器"]
+    UI["Streamlit 管理界面"] --> Runner["测试执行器<br/>core/test_runner.py"]
     Runner --> Suite["pytest 测试套件"]
     Suite --> Pages["页面对象层"]
     Pages --> Browser["Playwright + Chromium"]
-    Suite --> Report["报告管理器"]
-    Report --> HTML["HTML 报告<br/>reports/"]
+    Suite --> Report["报告处理器<br/>pytest-html + conftest.py"]
+    Suite --> DB[("SQLite 测试记录<br/>data/webtest.db")]
+    Report --> HTML["HTML 报告<br/>reports/report.html"]
+    Report --> Archive["按运行归档报告<br/>reports/archive/"]
     Report --> Shots["失败截图<br/>screenshots/"]
-    Report --> DB[("SQLite 测试记录")]
     DB --> UI
-    HTML --> UI
+    Archive --> UI
     Shots --> UI
 ```
 
 各模块的职责如下：
 
-- `dashboard/`：Streamlit 管理界面，负责展示数据、管理测试用例和触发测试。
-- `core/`：浏览器管理、测试执行和报告管理逻辑。
+- `dashboard/`：Streamlit 管理界面，入口为 `app.py`，页面实现位于 `views/`。
+- `core/`：浏览器管理、测试子进程执行和报告管理逻辑。
 - `pages/`：页面对象层，封装页面元素定位和交互操作。
 - `tests/`：pytest 测试用例和测试配置。
 - `database/`：SQLite 数据库访问和测试记录模型。
-- `config/`：项目配置；当前包含默认测试站点、页面超时时间、无界面模式、报告目录和截图目录，后续会加入用户设置。
-- `utils/`：通用辅助函数。
-- `reports/`、`screenshots/`、`data/`：运行过程中生成的报告、截图和数据库文件。
+- `config/`：默认测试参数、环境变量覆盖和界面本地设置。
+- `utils/`：后续扩展预留的通用辅助函数。
+- `reports/`、`screenshots/`、`data/`：运行过程中生成的报告、归档报告、截图和数据库文件。
 
-> 架构为当前设计规划，实际实现时可能根据测试和开发需要进行调整。
+> 以上为当前实现的主要模块；`utils/` 等为后续扩展预留。
 
 ## 项目结构
 
-当前仓库已经包含根目录下的 pytest 报告与历史钩子、`.env.example`、`config/` 配置、`core/` 浏览器与报告管理模块、`pages/` 页面对象层、`database/` 数据访问层和 `tests/` 自动化测试。下面的目录树同时展示当前结构和后续目标结构，尚未创建的文件将在后续阶段逐步添加：
+当前仓库已经包含 Streamlit 管理界面、启动入口、测试执行器和界面设置模块，以及根目录下的 pytest 报告与历史钩子、`.env.example`、`config/` 配置、`core/` 浏览器与报告管理模块、`pages/` 页面对象层、`database/` 数据访问层和 `tests/` 自动化测试。下面的目录树同时展示当前结构和后续目标结构，尚未创建的文件将在后续阶段逐步添加：
 
 ```text
 WebTest-Automation-Platform/
@@ -273,7 +307,8 @@ WebTest-Automation-Platform/
 ├── conftest.py
 ├── config/
 │   ├── __init__.py
-│   └── settings.py
+│   ├── settings.py
+│   └── user_settings.py
 ├── core/
 │   ├── __init__.py
 │   ├── browser_manager.py
@@ -303,12 +338,22 @@ WebTest-Automation-Platform/
 │   ├── db_manager.py
 │   └── models.py
 ├── dashboard/
-│   └── app.py
+│   ├── __init__.py
+│   ├── app.py
+│   ├── ui_helpers.py
+│   └── views/
+│       ├── __init__.py
+│       ├── overview.py
+│       ├── test_cases.py
+│       ├── run_tests.py
+│       ├── test_reports.py
+│       └── settings_page.py
 ├── utils/
 │   ├── __init__.py
 │   └── helpers.py
 ├── reports/
-│   └── .gitkeep
+│   ├── .gitkeep
+│   └── archive/
 ├── screenshots/
 │   └── .gitkeep
 └── data/
@@ -378,7 +423,7 @@ Dependencies OK
 - Chromium 160.0.8195.19 可以正常启动并渲染本地测试页面。
 - Chromium 可以访问当前测试站点 `https://practicesoftwaretesting.com/`，返回 HTTP 200，页面标题包含 `Practice Software Testing` 和 `Toolshop`。
 
-当前项目已经完成依赖安装与导入验证、Chromium 安装与浏览器启动验证，并具备 20 条 pytest 自动化测试，覆盖浏览器层、首页、登录、搜索、购物车和数据库层。测试运行会自动生成 HTML 报告、保存失败截图并写入 SQLite 历史记录；Streamlit 界面将在下一阶段实现。
+当前项目已经完成依赖安装与导入验证、Chromium 安装与浏览器启动验证，并具备 20 条 pytest 自动化测试，覆盖浏览器层、首页、登录、搜索、购物车和数据库层。测试运行会自动生成 HTML 报告、保存失败截图并写入 SQLite 历史记录；Streamlit 管理界面已经可用，下一步进入 Phase 7。
 
 ### 配置登录测试账号
 
@@ -419,6 +464,7 @@ python -m pytest -v
 
 - 报告文件：`reports/report.html`
 - 失败截图目录：`screenshots/`
+- 每次运行还会把报告归档到 `reports/archive/<运行 ID>.html`。
 - 报告可直接在浏览器中打开；截图已嵌入报告，同时记录截图路径。
 - 测试运行和结果会自动写入 SQLite 数据库 `data/webtest.db`，该文件不会提交到 Git。
 
@@ -427,6 +473,30 @@ python -m pytest -v
 ```powershell
 Start-Process reports\report.html
 ```
+
+### 启动 Streamlit 管理界面
+
+在虚拟环境激活后，在项目根目录执行：
+
+```powershell
+python main.py
+```
+
+也可以直接执行：
+
+```powershell
+streamlit run dashboard/app.py
+```
+
+终端会显示访问地址，默认通常为 `http://localhost:8501`。打开浏览器后，可以在侧边栏切换 Dashboard、Test Cases、Run Tests、Test Reports 和 Settings。
+
+说明：
+
+- Run Tests 默认选择首页、登录、搜索和购物车四个业务模块，也可以选择浏览器基础或数据库模块。
+- 界面发起的测试会在独立子进程中运行，控制台日志实时显示在页面中。
+- Settings 页面的默认 URL、无头模式和超时时间保存在 `data/user_settings.json`，只影响从界面发起的测试。
+- 也可以通过环境变量 `WEBTEST_BASE_URL`、`WEBTEST_HEADLESS` 和 `WEBTEST_TIMEOUT_MS` 覆盖手动运行 pytest 时的默认参数。
+- 如果 8501 端口被占用，可以执行 `python main.py --server.port 8502`。
 
 ## 开发进度
 
@@ -437,10 +507,10 @@ Start-Process reports\report.html
 - [x] Phase 3：业务自动化测试（页面对象层及首页、登录、搜索、购物车测试）
 - [x] Phase 4：测试报告与失败截图（pytest-html、报告摘要、失败截图关联）
 - [x] Phase 5：SQLite 测试历史（数据模型、DatabaseManager、自动记录和批次比较）
+- [x] Phase 6：Streamlit 管理界面（Dashboard、用例管理、实时执行、报告查看、批次对比和设置）
 
 ### 后续路线图
 
-- [ ] Phase 6：完成 Streamlit Dashboard、用例管理、测试执行和报告查看界面
 - [ ] Phase 7：完善错误处理、补充测试覆盖率并执行完整回归测试
 - [ ] Phase 8：补充最终文档、界面截图、示例测试报告并完成 GitHub 展示整理
 
@@ -449,9 +519,10 @@ Start-Process reports\report.html
 - **真实执行**：测试状态、报告内容和截图都必须来自实际运行，不使用虚构结果填充报告。
 - **安全合规**：只测试公开练习网站或已获得授权的站点；不提交真实密码、API Key 等敏感信息。
 - **凭据隔离**：登录测试凭据只从本地 `.env` 或环境变量读取，仓库只提交 `.env.example`。
-- **分层设计**：页面对象、测试逻辑、浏览器管理、报告、数据库和界面各自职责清晰。
+- **界面安全**：Settings 页面只显示凭据是否已配置，不显示具体值；报告预览只加载项目 `reports/` 目录内的文件。
+- **分层设计**：页面对象、测试逻辑、浏览器管理、测试执行、报告、数据库和界面各自职责清晰。
 - **可复现安装**：依赖版本固定在 `requirements.txt` 中。
-- **版本控制规范**：`.venv/`、`.env`、本地数据库、运行时报告和截图不提交到 Git。
+- **版本控制规范**：`.venv/`、`.env`、本地数据库、界面设置、运行时报告和截图不提交到 Git。
 - **阶段验证**：每个阶段先通过本地验证，再提交和推送；GitHub 提交历史用于记录真实开发进度。
 
 ## 作者

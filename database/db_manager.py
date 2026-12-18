@@ -335,6 +335,15 @@ class DatabaseManager:
             )
             return cursor.rowcount > 0
 
+    def update_run_report_path(self, run_id: str, report_path: str) -> bool:
+        """更新测试运行的 HTML 报告路径，返回是否更新了记录。"""
+        with self._connection() as connection:
+            cursor = connection.execute(
+                "UPDATE test_runs SET report_path = ? WHERE id = ?",
+                (report_path, run_id),
+            )
+            return cursor.rowcount > 0
+
     def get_run(self, run_id: str) -> TestRun | None:
         """按运行 ID 查询测试运行。"""
         with self._connection() as connection:

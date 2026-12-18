@@ -145,6 +145,14 @@ def test_run_results_and_summary(database: DatabaseManager) -> None:
     assert fail_case_after.status == "FAIL"
     assert fail_case_after.actual_result == "测试失败"
 
+    assert database.update_run_report_path(
+        run.id,
+        "reports/archive/example.html",
+    )
+    archived_run = database.get_run(run.id)
+    assert archived_run is not None
+    assert archived_run.report_path == "reports/archive/example.html"
+
 
 def test_compare_runs(database: DatabaseManager) -> None:
     """应能比较两次测试运行中同一用例的状态和耗时。"""
