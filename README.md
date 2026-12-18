@@ -6,7 +6,7 @@
 
 > **当前状态：Phase 3（业务自动化测试）进行中。**
 >
-> 已选定统一的公开练习站点 Practice Software Testing，并实现页面对象层和 2 条首页自动化测试。当前共有 5 条 pytest 测试，连续两次实际运行均为 5 passed；下一步将实现登录测试。
+> 已选定统一的公开练习站点 Practice Software Testing，并实现页面对象层、首页测试和登录测试。当前共有 10 条 pytest 测试，全部通过；下一步将实现搜索测试。
 >
 > 最后更新：2026-12-18
 
@@ -107,6 +107,7 @@ WebTest Automation Platform 是一个基于 Python 的 Web 自动化测试项目
 | pytest | 9.2.0 | 测试执行与管理 |
 | pytest-html | 4.2.0 | HTML 测试报告 |
 | Streamlit | 1.68.0 | 用户操作界面 |
+| python-dotenv | 1.2.4 | 读取本地 `.env` 配置 |
 | SQLite | Python 标准库 `sqlite3` | 测试记录数据库 |
 | Git / GitHub | Git 2.55.0 | 版本控制与项目托管 |
 
@@ -157,7 +158,17 @@ with BrowserManager(headless=True, timeout_ms=10_000) as browser:
 - `pages/home_page.py`：封装首页搜索框、登录入口和商品列表检查。
 - `tests/test_homepage.py`：包含 2 条首页测试，验证 HTTP 200、页面标题、加载状态、搜索框、登录入口和商品列表。
 
-目前项目共有 5 条 pytest 测试。运行方式见[运行自动化测试](#运行自动化测试)。
+### 登录页面对象与登录测试
+
+已添加登录页面对象和 5 条登录测试：
+
+- `pages/login_page.py`：封装邮箱、密码输入、登录提交、就绪检查和错误提示读取。
+- `tests/test_login.py`：覆盖正确登录、登录后跳转、错误密码、空用户名和空密码。
+- 演示账号凭据通过本地 `.env` 或环境变量提供，测试代码和仓库中不包含密码。
+
+`python-dotenv` 会在测试启动时加载项目根目录的 `.env`。未配置凭据时，依赖有效演示账号的 3 条登录测试会被跳过。
+
+目前项目共有 10 条 pytest 测试。运行方式见[运行自动化测试](#运行自动化测试)。
 
 ## 系统架构（规划）
 
@@ -191,11 +202,12 @@ flowchart TD
 
 ## 项目结构
 
-当前仓库已经包含根目录下的初始化文件、`config/` 配置、`core/` 浏览器管理模块、`pages/` 页面对象层和 `tests/` 自动化测试。下面的目录树同时展示当前结构和后续目标结构，尚未创建的文件将在后续阶段逐步添加：
+当前仓库已经包含根目录下的初始化文件和 `.env.example`、`config/` 配置、`core/` 浏览器管理模块、`pages/` 页面对象层和 `tests/` 自动化测试。下面的目录树同时展示当前结构和后续目标结构，尚未创建的文件将在后续阶段逐步添加：
 
 ```text
 WebTest-Automation-Platform/
 ├── .gitignore
+├── .env.example
 ├── README.md
 ├── requirements.txt
 ├── main.py
@@ -248,6 +260,7 @@ WebTest-Automation-Platform/
 - Git
 - 能够访问 PyPI 和 Playwright 浏览器下载源
 - 能够访问所选用的测试网站
+- 一个 Practice Software Testing 公开演示账号（仅完整运行登录测试时使用）
 
 ### 安装步骤
 
@@ -287,7 +300,7 @@ python -m playwright install chromium
 在虚拟环境激活后，可以执行：
 
 ```powershell
-python -c "import playwright, pytest, pytest_html, streamlit; print('Dependencies OK')"
+python -c "import playwright, pytest, pytest_html, streamlit, dotenv; print('Dependencies OK')"
 ```
 
 预期输出：
@@ -301,7 +314,26 @@ Dependencies OK
 - Chromium 160.0.8195.19 可以正常启动并渲染本地测试页面。
 - Chromium 可以访问当前测试站点 `https://practicesoftwaretesting.com/`，返回 HTTP 200，页面标题包含 `Practice Software Testing` 和 `Toolshop`。
 
-当前项目已经完成依赖安装与导入验证、Chromium 安装与浏览器启动验证，并具备 5 条可运行的 pytest 自动化测试，覆盖浏览器层和首页。HTML 测试报告、SQLite 历史记录和 Streamlit 界面将在后续阶段实现。
+当前项目已经完成依赖安装与导入验证、Chromium 安装与浏览器启动验证，并具备 10 条 pytest 自动化测试，覆盖浏览器层、首页和登录流程。HTML 测试报告、SQLite 历史记录和 Streamlit 界面将在后续阶段实现。
+
+### 配置登录测试账号
+
+登录测试需要 Practice Software Testing 的公开演示账号。演示账号可在[官方文档](https://testsmith-io.github.io/practice-software-testing/#/)中查看，但不要把凭据写入测试代码。
+
+将 `.env.example` 复制为 `.env`：
+
+```powershell
+Copy-Item .env.example .env
+```
+
+然后在 `.env` 中填写：
+
+```text
+WEBTEST_USER_EMAIL=你的演示账号邮箱
+WEBTEST_USER_PASSWORD=你的演示账号密码
+```
+
+`.env` 已被 `.gitignore` 忽略，不会提交到 Git。未配置这两个变量时，依赖有效演示账号的 3 条登录测试会被跳过。
 
 ### 运行自动化测试
 
@@ -311,13 +343,13 @@ Dependencies OK
 python -m pytest -v
 ```
 
-当前共有 5 条测试，正常结果的末尾为：
+当前共有 10 条测试。配置好本地 `.env` 后，正常结果的末尾为：
 
 ```text
-5 passed
+10 passed
 ```
 
-测试包含本地交互页面、浏览器层检查以及 Practice Software Testing 站点测试，因此完整运行需要能够访问该站点。
+测试包含本地交互页面、浏览器层检查以及 Practice Software Testing 的首页和登录测试，因此完整运行需要能够访问该站点。未配置演示账号时，3 条依赖有效凭据的登录测试会被跳过。
 
 ## 开发进度
 
@@ -327,7 +359,8 @@ python -m pytest -v
 - [x] 创建 BasePage 页面对象基类
 - [x] 创建 HomePage 首页页面对象
 - [x] 实现首页自动化测试（2 条）
-- [ ] 实现登录测试
+- [x] 创建 LoginPage 登录页面对象
+- [x] 配置本地 `.env` 凭据管理并实现登录测试（5 条）
 - [ ] 实现搜索测试
 - [ ] 实现购物车测试
 
@@ -348,6 +381,7 @@ python -m pytest -v
 
 - **真实执行**：测试状态、报告内容和截图都必须来自实际运行，不使用虚构结果填充报告。
 - **安全合规**：只测试公开练习网站或已获得授权的站点；不提交真实密码、API Key 等敏感信息。
+- **凭据隔离**：登录测试凭据只从本地 `.env` 或环境变量读取，仓库只提交 `.env.example`。
 - **分层设计**：页面对象、测试逻辑、浏览器管理、报告、数据库和界面各自职责清晰。
 - **可复现安装**：依赖版本固定在 `requirements.txt` 中。
 - **版本控制规范**：`.venv/`、`.env`、本地数据库、运行时报告和截图不提交到 Git。
