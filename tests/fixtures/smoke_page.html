@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>WebTest Smoke Page</title>
+</head>
+<body>
+  <h1 id="heading">WebTest Smoke Page</h1>
+
+  <label for="name">Name</label>
+  <input id="name" type="text">
+  <button id="greet" type="button">Greet</button>
+  <p id="result">Waiting</p>
+
+  <form id="demo-form">
+    <button id="submit-button" type="submit">Submit</button>
+  </form>
+  <p id="form-status">Not submitted</p>
+
+  <p id="hidden-message" style="display: none;">Hidden message</p>
+
+  <script>
+    const nameInput = document.getElementById("name");
+    const result = document.getElementById("result");
+    const formStatus = document.getElementById("form-status");
+
+    document.getElementById("greet").addEventListener("click", () => {
+      result.textContent = "Hello, " + nameInput.value;
+    });
+
+    document.getElementById("demo-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      formStatus.textContent = "Form submitted";
+    });
+  </script>
+</body>
+</html>

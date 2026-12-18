@@ -4,9 +4,9 @@
 
 项目旨在将浏览器自动化、测试用例管理、测试执行、失败截图、HTML 测试报告、历史记录和可视化管理界面整合成一个完整的软件工具，而不是只提供零散的自动化脚本。
 
-> **当前状态：Phase 2（浏览器自动化）进行中。**
+> **当前状态：Phase 2（浏览器自动化）已完成。**
 >
-> Phase 1 已完成。当前已实现 `core/browser_manager.py`，封装 Chromium 浏览器的启动与关闭、页面打开、点击、输入、表单提交，以及标题、文本、元素可见性和页面加载状态检查。下一步将编写第一个正式的 pytest 自动化测试。
+> Phase 1 和 Phase 2 均已完成。当前已实现 `BrowserManager`，并新增 4 条 pytest 浏览器冒烟测试，实际运行结果为 4 passed。下一步将进入 Phase 3，建立测试用例系统并实现首页、登录、搜索和购物车测试。
 >
 > 最后更新：2026-12-18
 
@@ -123,7 +123,17 @@ with BrowserManager(headless=True, timeout_ms=10_000) as browser:
     assert browser.is_visible("#login-button")
 ```
 
-该模块已使用本地交互页面和公开练习网站 Sauce Demo 进行实际验证，覆盖输入、点击、表单提交、页面文本和元素检查、错误处理以及关闭后的资源保护。正式的 pytest 自动化测试将在下一步加入。
+该模块已使用本地交互页面和公开练习网站 Sauce Demo 进行实际验证，覆盖输入、点击、表单提交、页面文本和元素检查、错误处理以及关闭后的资源保护。
+
+### 浏览器自动化测试
+
+已添加第一组 pytest 测试及相关资源：
+
+- `tests/conftest.py`：为每个测试创建独立的 Chromium 浏览器，并在测试结束后关闭。
+- `tests/fixtures/smoke_page.html`：用于验证页面交互的本地测试页面。
+- `tests/test_browser_manager.py`：包含 4 条测试，覆盖本地页面检查、页面交互、异常处理和 Sauce Demo 访问。
+
+运行方式与最新结果见[运行自动化测试](#运行自动化测试)。
 
 ## 系统架构（规划）
 
@@ -157,7 +167,7 @@ flowchart TD
 
 ## 项目结构
 
-当前仓库已经包含根目录下的初始化文件和 `core/` 浏览器管理模块。下面的目录树同时展示当前结构和后续目标结构，尚未创建的文件将在后续阶段逐步添加：
+当前仓库已经包含根目录下的初始化文件、`core/` 浏览器管理模块和 `tests/` 下的浏览器冒烟测试。下面的目录树同时展示当前结构和后续目标结构，尚未创建的文件将在后续阶段逐步添加：
 
 ```text
 WebTest-Automation-Platform/
@@ -184,6 +194,9 @@ WebTest-Automation-Platform/
 ├── tests/
 │   ├── __init__.py
 │   ├── conftest.py
+│   ├── fixtures/
+│   │   └── smoke_page.html
+│   ├── test_browser_manager.py
 │   ├── test_homepage.py
 │   ├── test_login.py
 │   ├── test_search.py
@@ -264,22 +277,39 @@ Dependencies OK
 - Chromium 160.0.8195.19 可以正常启动并渲染本地测试页面。
 - Chromium 可以访问公开练习网站 `https://www.saucedemo.com/`，返回 HTTP 200，页面标题为 `Swag Labs`，登录按钮存在。
 
-当前项目已经完成依赖安装与导入验证、Chromium 安装与浏览器启动验证，但尚未实现自动化测试、HTML 报告和 Streamlit 界面，因此暂时没有测试执行或界面启动命令。相关命令会在对应功能完成并经过实际验证后补充到本节。
+当前项目已经完成依赖安装与导入验证、Chromium 安装与浏览器启动验证，并具备第一组可运行的 pytest 浏览器冒烟测试。HTML 测试报告、SQLite 历史记录和 Streamlit 界面将在后续阶段实现。
+
+### 运行自动化测试
+
+在虚拟环境激活后，在项目根目录执行：
+
+```powershell
+python -m pytest -v
+```
+
+当前共有 4 条测试，正常结果的末尾为：
+
+```text
+4 passed
+```
+
+测试包含本地交互页面和 Sauce Demo 网络访问两部分，因此完整运行需要能够访问 Sauce Demo。
 
 ## 开发进度
 
-### 当前阶段：Phase 2 浏览器自动化（进行中）
+### 当前阶段：Phase 2 浏览器自动化（已完成）
 
 - [x] 创建 `core/browser_manager.py`，封装 Chromium 启动、关闭和页面操作
 - [x] 支持打开 URL、点击元素、填写输入框和提交表单
 - [x] 支持页面标题、文本、元素可见性和页面加载状态检查
 - [x] 封装 Playwright 异常并验证资源释放
 - [x] 使用本地交互页面和 Sauce Demo 完成实际验证
-- [ ] 编写第一个正式的 pytest 自动化测试（下一步）
+- [x] 编写第一组 pytest 自动化测试（4 条，全部通过）
 
 ### 已完成阶段
 
 - [x] Phase 1：环境搭建（Windows 环境、虚拟环境、依赖、Chromium 和 Git/GitHub）
+- [x] Phase 2：浏览器自动化（BrowserManager、基础页面操作和 4 条 pytest 冒烟测试）
 
 ### 后续路线图
 
