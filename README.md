@@ -4,9 +4,9 @@
 
 项目旨在将浏览器自动化、测试用例管理、测试执行、失败截图、HTML 测试报告、历史记录和可视化管理界面整合成一个完整的软件工具，而不是只提供零散的自动化脚本。
 
-> **当前状态：Phase 2（浏览器自动化）已完成。**
+> **当前状态：Phase 3（业务自动化测试）进行中。**
 >
-> Phase 1 和 Phase 2 均已完成。当前已实现 `BrowserManager`，并新增 4 条 pytest 浏览器冒烟测试，实际运行结果为 4 passed。下一步将进入 Phase 3，建立测试用例系统并实现首页、登录、搜索和购物车测试。
+> 已选定统一的公开练习站点 Practice Software Testing，并实现页面对象层和 2 条首页自动化测试。当前共有 5 条 pytest 测试，连续两次实际运行均为 5 passed；下一步将实现登录测试。
 >
 > 最后更新：2026-12-18
 
@@ -52,7 +52,7 @@ WebTest Automation Platform 是一个基于 Python 的 Web 自动化测试项目
 - **搜索测试**：搜索功能是否正常、结果是否符合预期、无结果时是否显示正确提示。
 - **购物车测试**：商品能否加入购物车、数量是否正确、商品能否删除、总价是否正确。
 
-测试目标将使用公开练习网站或项目自行搭建的测试站点，不测试未经授权的商业网站。
+当前业务测试使用公开练习站点 Practice Software Testing（Toolshop），不测试未经授权的商业网站。
 
 ### 4. HTML 测试报告
 
@@ -83,6 +83,19 @@ WebTest Automation Platform 是一个基于 Python 的 Web 自动化测试项目
 - **Run Tests**：输入目标网站 URL、选择测试模块、开始执行测试并查看执行状态。
 - **Test Reports**：查看历史测试报告、失败截图并下载 HTML 报告。
 - **Settings**：配置浏览器、测试超时时间、默认测试网站和报告保存位置。
+
+## 测试目标站点
+
+当前四类业务测试统一使用公开练习站点 [Practice Software Testing](https://practicesoftwaretesting.com/)（Toolshop v5.0）。
+
+该站点是专门用于软件测试学习和练习的公开演示电商网站，具备本项目需要的功能：
+
+- 首页和商品列表；
+- 登录页面及公开演示账号；
+- 商品搜索；
+- 商品详情页、加入购物车和购物车页面。
+
+默认测试站点地址集中定义在 `config/settings.py` 的 `BASE_URL` 中。站点版本或页面结构调整后，页面对象中的选择器和测试预期需要同步维护。
 
 ## 技术栈
 
@@ -118,12 +131,12 @@ WebTest Automation Platform 是一个基于 Python 的 Web 自动化测试项目
 from core.browser_manager import BrowserManager
 
 with BrowserManager(headless=True, timeout_ms=10_000) as browser:
-    browser.open_page("https://www.saucedemo.com/")
-    assert browser.get_title() == "Swag Labs"
-    assert browser.is_visible("#login-button")
+    browser.open_page("https://practicesoftwaretesting.com/")
+    assert "Practice Software Testing" in browser.get_title()
+    assert browser.is_visible("#search-query")
 ```
 
-该模块已使用本地交互页面和公开练习网站 Sauce Demo 进行实际验证，覆盖输入、点击、表单提交、页面文本和元素检查、错误处理以及关闭后的资源保护。
+该模块已使用本地交互页面和当前测试站点 Practice Software Testing 进行实际验证，覆盖输入、点击、表单提交、页面文本和元素检查、错误处理以及关闭后的资源保护。
 
 ### 浏览器自动化测试
 
@@ -131,9 +144,20 @@ with BrowserManager(headless=True, timeout_ms=10_000) as browser:
 
 - `tests/conftest.py`：为每个测试创建独立的 Chromium 浏览器，并在测试结束后关闭。
 - `tests/fixtures/smoke_page.html`：用于验证页面交互的本地测试页面。
-- `tests/test_browser_manager.py`：包含 4 条测试，覆盖本地页面检查、页面交互、异常处理和 Sauce Demo 访问。
+- `tests/test_browser_manager.py`：包含 3 条本地测试，覆盖页面检查、页面交互和异常处理。
 
-运行方式与最新结果见[运行自动化测试](#运行自动化测试)。
+这些浏览器层测试不依赖外部网站；真实站点验证由首页测试承担。运行方式与最新结果见[运行自动化测试](#运行自动化测试)。
+
+### 页面对象层与首页测试
+
+已添加页面对象层和首页测试：
+
+- `config/settings.py`：集中配置默认测试站点、页面超时时间和无界面模式。
+- `pages/base_page.py`：封装页面对象公共的 URL 拼接、打开页面、读取标题和加载状态检查。
+- `pages/home_page.py`：封装首页搜索框、登录入口和商品列表检查。
+- `tests/test_homepage.py`：包含 2 条首页测试，验证 HTTP 200、页面标题、加载状态、搜索框、登录入口和商品列表。
+
+目前项目共有 5 条 pytest 测试。运行方式见[运行自动化测试](#运行自动化测试)。
 
 ## 系统架构（规划）
 
@@ -159,7 +183,7 @@ flowchart TD
 - `pages/`：页面对象层，封装页面元素定位和交互操作。
 - `tests/`：pytest 测试用例和测试配置。
 - `database/`：SQLite 数据库访问和测试记录模型。
-- `config/`：项目配置，包括浏览器、超时时间、默认站点和报告位置。
+- `config/`：项目配置；当前包含默认测试站点、页面超时时间和无界面模式，后续会加入报告位置和用户设置。
 - `utils/`：通用辅助函数。
 - `reports/`、`screenshots/`、`data/`：运行过程中生成的报告、截图和数据库文件。
 
@@ -167,7 +191,7 @@ flowchart TD
 
 ## 项目结构
 
-当前仓库已经包含根目录下的初始化文件、`core/` 浏览器管理模块和 `tests/` 下的浏览器冒烟测试。下面的目录树同时展示当前结构和后续目标结构，尚未创建的文件将在后续阶段逐步添加：
+当前仓库已经包含根目录下的初始化文件、`config/` 配置、`core/` 浏览器管理模块、`pages/` 页面对象层和 `tests/` 自动化测试。下面的目录树同时展示当前结构和后续目标结构，尚未创建的文件将在后续阶段逐步添加：
 
 ```text
 WebTest-Automation-Platform/
@@ -275,9 +299,9 @@ Dependencies OK
 此外，以下环境项已经过实际验证：
 
 - Chromium 160.0.8195.19 可以正常启动并渲染本地测试页面。
-- Chromium 可以访问公开练习网站 `https://www.saucedemo.com/`，返回 HTTP 200，页面标题为 `Swag Labs`，登录按钮存在。
+- Chromium 可以访问当前测试站点 `https://practicesoftwaretesting.com/`，返回 HTTP 200，页面标题包含 `Practice Software Testing` 和 `Toolshop`。
 
-当前项目已经完成依赖安装与导入验证、Chromium 安装与浏览器启动验证，并具备第一组可运行的 pytest 浏览器冒烟测试。HTML 测试报告、SQLite 历史记录和 Streamlit 界面将在后续阶段实现。
+当前项目已经完成依赖安装与导入验证、Chromium 安装与浏览器启动验证，并具备 5 条可运行的 pytest 自动化测试，覆盖浏览器层和首页。HTML 测试报告、SQLite 历史记录和 Streamlit 界面将在后续阶段实现。
 
 ### 运行自动化测试
 
@@ -287,33 +311,33 @@ Dependencies OK
 python -m pytest -v
 ```
 
-当前共有 4 条测试，正常结果的末尾为：
+当前共有 5 条测试，正常结果的末尾为：
 
 ```text
-4 passed
+5 passed
 ```
 
-测试包含本地交互页面和 Sauce Demo 网络访问两部分，因此完整运行需要能够访问 Sauce Demo。
+测试包含本地交互页面、浏览器层检查以及 Practice Software Testing 站点测试，因此完整运行需要能够访问该站点。
 
 ## 开发进度
 
-### 当前阶段：Phase 2 浏览器自动化（已完成）
+### 当前阶段：Phase 3 业务自动化测试（进行中）
 
-- [x] 创建 `core/browser_manager.py`，封装 Chromium 启动、关闭和页面操作
-- [x] 支持打开 URL、点击元素、填写输入框和提交表单
-- [x] 支持页面标题、文本、元素可见性和页面加载状态检查
-- [x] 封装 Playwright 异常并验证资源释放
-- [x] 使用本地交互页面和 Sauce Demo 完成实际验证
-- [x] 编写第一组 pytest 自动化测试（4 条，全部通过）
+- [x] 选择并验证统一公开练习站点 Practice Software Testing
+- [x] 创建 BasePage 页面对象基类
+- [x] 创建 HomePage 首页页面对象
+- [x] 实现首页自动化测试（2 条）
+- [ ] 实现登录测试
+- [ ] 实现搜索测试
+- [ ] 实现购物车测试
 
 ### 已完成阶段
 
 - [x] Phase 1：环境搭建（Windows 环境、虚拟环境、依赖、Chromium 和 Git/GitHub）
-- [x] Phase 2：浏览器自动化（BrowserManager、基础页面操作和 4 条 pytest 冒烟测试）
+- [x] Phase 2：浏览器自动化（BrowserManager、基础页面操作和浏览器层 pytest 测试）
 
 ### 后续路线图
 
-- [ ] Phase 3：建立测试用例系统并实现首页、登录、搜索、购物车测试
 - [ ] Phase 4：集成 pytest-html 报告和失败截图
 - [ ] Phase 5：建立 SQLite 数据库并保存测试执行记录
 - [ ] Phase 6：完成 Streamlit Dashboard、用例管理、测试执行和报告查看界面

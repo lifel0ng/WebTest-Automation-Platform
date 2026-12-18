@@ -36,9 +36,9 @@ class BrowserManager:
     推荐使用 ``with`` 语句，确保测试结束后浏览器一定被关闭::
 
         with BrowserManager(headless=True) as browser:
-            browser.open_page("https://www.saucedemo.com/")
-            assert browser.get_title() == "Swag Labs"
-            assert browser.has_text("Swag Labs")
+            browser.open_page("https://practicesoftwaretesting.com/")
+            assert "Practice Software Testing" in browser.get_title()
+            assert browser.is_visible("#search-query")
 
     也可以手动调用 ``start()`` 和 ``close()``。每个 BrowserManager 实例
     管理一个 Chromium 浏览器、一个浏览器上下文（BrowserContext）和一个页面。
@@ -146,7 +146,7 @@ class BrowserManager:
         """打开指定 URL，并等待 DOM 加载完成。
 
         参数:
-            url: 要访问的完整 URL，例如 https://www.saucedemo.com/。
+            url: 要访问的完整 URL，例如 https://practicesoftwaretesting.com/。
 
         返回:
             Playwright 的 Response 对象；使用 data: URL 时可能返回 None。

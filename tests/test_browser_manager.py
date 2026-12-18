@@ -9,7 +9,6 @@ from core.browser_manager import BrowserManager, BrowserManagerError
 SMOKE_PAGE_URI = (
     Path(__file__).parent / "fixtures" / "smoke_page.html"
 ).resolve().as_uri()
-SAUCE_DEMO_URL = "https://www.saucedemo.com/"
 
 
 def test_local_page_checks(browser: BrowserManager) -> None:
@@ -44,13 +43,3 @@ def test_missing_element_raises_clear_error(browser: BrowserManager) -> None:
 
     with pytest.raises(BrowserManagerError, match="点击元素失败"):
         browser.click("#does-not-exist")
-
-
-def test_public_practice_site_loads(browser: BrowserManager) -> None:
-    """Chromium 能访问公开练习网站并识别页面标题和登录按钮。"""
-    response = browser.open_page(SAUCE_DEMO_URL)
-
-    assert response is not None
-    assert response.status == 200
-    assert browser.get_title() == "Swag Labs"
-    assert browser.is_visible("#login-button")

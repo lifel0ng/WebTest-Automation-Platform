@@ -4,6 +4,7 @@ from collections.abc import Iterator
 
 import pytest
 
+from config import settings
 from core.browser_manager import BrowserManager
 
 
@@ -13,5 +14,8 @@ def browser() -> Iterator[BrowserManager]:
 
     测试结束后自动关闭浏览器，避免页面内容和登录状态在测试之间互相影响。
     """
-    with BrowserManager(headless=True, timeout_ms=10_000) as browser_manager:
+    with BrowserManager(
+        headless=settings.HEADLESS,
+        timeout_ms=settings.DEFAULT_TIMEOUT_MS,
+    ) as browser_manager:
         yield browser_manager
