@@ -33,11 +33,15 @@ class UserSettings:
 
 def validate_user_settings(value: UserSettings) -> UserSettings:
     """校验界面设置，不合法时抛出 ValueError。"""
+    if not isinstance(value.base_url, str):
+        raise ValueError("目标 URL 必须是字符串")
     parsed_url = urlparse(value.base_url.strip())
     if parsed_url.scheme not in {"http", "https"} or not parsed_url.netloc:
         raise ValueError("目标 URL 必须是有效的 http:// 或 https:// 地址")
     if not isinstance(value.headless, bool):
         raise ValueError("无头模式必须是布尔值")
+    if isinstance(value.timeout_ms, bool) or not isinstance(value.timeout_ms, int):
+        raise ValueError("超时时间必须是整数")
     if not MIN_TIMEOUT_MS <= value.timeout_ms <= MAX_TIMEOUT_MS:
         raise ValueError(
             f"超时时间必须在 {MIN_TIMEOUT_MS} 到 {MAX_TIMEOUT_MS} 毫秒之间"
@@ -67,8 +71,15 @@ def load_user_settings() -> UserSettings:
 
 
 def save_user_settings(value: UserSettings) -> None:
-    """校验并保存本地界面设置。"""
+    """校验并以临时文件替换方式保存本地界面设置。"""
     validate_user_settings(value)
     USER_SETTINGS_PATH.parent.mkdir(parents=True, exist_ok=True)
     content = json.dumps(asdict(value), ensure_ascii=False, indent=2) + "\n"
-    USER_SETTINGS_PATH.write_text(content, encoding="utf-8")
+    temporary_path = USER_SETTINGS_PATH.with_name(
+        f"{USER_SETTINGS_PATH.name}.tmp"
+    )
+    try:
+        temporary_path.write_text(content, encoding="utf-8")
+        temporary_path.replace(USER_SETTINGS_PATH)
+    finally:
+        temporary_path.unlink(missing_ok=True)

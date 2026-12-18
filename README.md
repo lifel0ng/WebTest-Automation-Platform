@@ -4,9 +4,9 @@
 
 项目旨在将浏览器自动化、测试用例管理、测试执行、失败截图、HTML 测试报告、历史记录和可视化管理界面整合成一个完整的软件工具，而不是只提供零散的自动化脚本。
 
-> **当前状态：Phase 6（Streamlit 管理与执行界面）已完成。**
+> **当前状态：Phase 7（错误处理、测试覆盖率与完整回归）已完成。**
 >
-> 项目现在包含完整的 Streamlit 管理界面：Dashboard、Test Cases、Run Tests、Test Reports 和 Settings。当前共有 20 条 pytest 测试，全部通过；测试运行会生成自包含 HTML 报告、保存失败截图、写入 SQLite，并按运行归档报告。下一步进入 Phase 7：完善错误处理、补充测试覆盖率并执行完整回归测试。
+> 项目现在包含完整的 Streamlit 管理界面、测试执行器、SQLite 测试历史、归档报告和覆盖率测试。当前共有 39 条 pytest 测试，全部通过，整体行覆盖率为 80%。下一步进入 Phase 8：最终文档、界面截图、示例报告和 GitHub 展示整理。
 >
 > 最后更新：2026-12-18
 
@@ -106,6 +106,7 @@ WebTest Automation Platform 是一个基于 Python 的 Web 自动化测试项目
 | Chromium（Chrome for Testing） | 160.0.8195.19 | 自动化测试目标浏览器 |
 | pytest | 9.2.0 | 测试执行与管理 |
 | pytest-html | 4.2.0 | HTML 测试报告 |
+| coverage / pytest-cov | 7.18.0 / 7.1.0 | 测试覆盖率统计 |
 | Streamlit | 1.68.0 | 用户操作界面 |
 | Pandas | 3.1.2 | 界面表格、统计图表数据处理 |
 | python-dotenv | 1.2.4 | 读取本地 `.env` 配置 |
@@ -125,6 +126,7 @@ WebTest Automation Platform 是一个基于 Python 的 Web 自动化测试项目
 - 点击元素、填写输入框、提交表单和读取元素文本。
 - 保存当前页面截图，用于测试失败时附加到报告中。
 - 检查页面标题、页面是否加载、指定文本是否存在以及元素是否可见。
+- 文本检查会等待并匹配可见元素，忽略隐藏的同名文本，避免页面中存在隐藏重复节点时产生误判。
 - 将 Playwright 的底层异常转换为统一的 `BrowserManagerError`。
 - 提供 `page` 属性，方便后续页面对象层和测试代码进行更高级的 Playwright 操作。
 
@@ -147,7 +149,7 @@ with BrowserManager(headless=True, timeout_ms=10_000) as browser:
 
 - `tests/conftest.py`：为每个测试创建独立的 Chromium 浏览器，并在测试结束后关闭。
 - `tests/fixtures/smoke_page.html`：用于验证页面交互的本地测试页面。
-- `tests/test_browser_manager.py`：包含 4 条本地测试，覆盖页面检查、页面交互、异常处理和截图保存。
+- `tests/test_browser_manager.py`：包含 5 条本地测试，覆盖页面检查、页面交互、异常处理、隐藏重复文本和截图保存。
 
 这些浏览器层测试不依赖外部网站；真实站点验证由首页测试承担。运行方式与最新结果见[运行自动化测试](#运行自动化测试)。
 
@@ -187,7 +189,7 @@ with BrowserManager(headless=True, timeout_ms=10_000) as browser:
 - `tests/test_cart.py`：验证添加商品、数量从 1 改为 2 后总价正确，以及删除后购物车为空。
 - 测试会从首页获取第一个商品的详情链接，不硬编码商品 ID。
 
-至此，首页、登录、搜索和购物车四类业务测试全部完成。目前项目共有 20 条 pytest 测试。运行方式见[运行自动化测试](#运行自动化测试)。
+至此，首页、登录、搜索和购物车四类业务测试全部完成。目前项目共有 39 条 pytest 测试。运行方式见[运行自动化测试](#运行自动化测试)。
 
 ### HTML 测试报告与失败截图
 
@@ -212,7 +214,7 @@ with BrowserManager(headless=True, timeout_ms=10_000) as browser:
 - `database/db_manager.py`：提供测试用例增删改查、测试运行创建与结束、结果写入、运行汇总、历史查询和批次比较。
 - 每次 pytest 运行都会自动创建一条测试运行记录，保存开始时间、结束时间、目标站点和报告路径。
 - 每条测试会自动登记为测试用例（按 pytest nodeid 去重），并保存状态、耗时、错误信息、截图路径和执行时间。
-- `tests/test_database.py`：包含 5 条测试，覆盖空库初始化、测试用例 CRUD、输入校验、运行汇总和批次比较。
+- `tests/test_database.py`：包含 6 条测试，覆盖空库初始化、测试用例 CRUD、级联删除、输入校验、运行汇总和批次比较。
 - 测试用例的 `status` 和 `actual_result` 保存最近一次执行结果。
 - `compare_runs()` 可以比较两次运行中同一用例的状态和耗时变化。
 - 自动登记的用例名称来自测试函数文档字符串，执行步骤记录为 pytest nodeid；这些信息可以在 Test Cases 页面中编辑。
@@ -228,7 +230,7 @@ for run in db.list_run_summaries(limit=5):
     print(run.id, run.total, run.passed, run.failed, run.skipped)
 ```
 
-阶段验证时，连续两次完整运行各写入 20 条结果且均为 20/20 通过；`compare_runs()` 返回了 20 条用例对比。测试失败场景也使用临时失败测试验证过，确认历史记录会保存错误信息和真实截图路径，验证后已清理探测数据。
+最终回归中，连续两次完整运行各写入 39 条结果且均为 39/39 通过；`compare_runs()` 返回了 39 条用例对比。测试失败场景也使用临时失败测试验证过，确认历史记录会保存错误信息和真实截图路径，验证后已清理探测数据。
 
 ### Streamlit 管理界面
 
@@ -260,6 +262,54 @@ for run in db.list_run_summaries(limit=5):
 - 界面设置保存在 `data/user_settings.json`，该文件被 Git 忽略，只影响从界面发起的测试运行。
 
 已使用真实 Chromium 浏览器和 Playwright 对界面进行验证，包括新增、编辑、删除测试用例；选择模块并实时运行测试；查看历史结果和批次对比；预览 HTML 报告；查看失败原因和失败截图；保存和恢复 Settings 设置。验证过程中产生的临时用例、探测测试和历史数据均已清理，并重新执行了完整回归测试。
+
+### 错误处理与测试覆盖率
+
+Phase 7 重点补充了稳定性、错误处理和测试覆盖：
+
+- 修复 `BrowserManager.has_text()`：先过滤可见元素再等待，避免页面存在隐藏同名文本时出现误判；新增隐藏文本和可见重复文本的自动化测试。
+- `TestRunner` 处理空模块、未知模块、缺失文件、非法 URL、非法超时、子进程启动失败和输出回调异常；启动失败转换为 `TestRunnerError`，回调异常时终止子进程并关闭输出流。
+- `UserSettings` 校验 URL、布尔值、整数范围和类型，使用临时文件替换方式保存；损坏或非法设置文件会回退到环境默认值。
+- 数据库删除测试用例时通过外键级联清理历史结果，并增加了自动化测试。
+- Streamlit 主入口增加了页面级异常边界；报告预览只允许读取项目 `reports/` 目录内的文件。
+
+当前 39 条测试的分布：
+
+| 测试文件 | 数量 | 覆盖重点 |
+|---|---:|---|
+| `tests/test_browser_manager.py` | 5 | 本地页面交互、隐藏文本过滤、截图和异常 |
+| `tests/test_cart.py` | 2 | 商品加购、数量更新、总价和删除 |
+| `tests/test_dashboard.py` | 1 | 五个 Streamlit 页面的加载冒烟验证 |
+| `tests/test_database.py` | 6 | 数据模型、CRUD、级联删除、运行汇总和批次比较 |
+| `tests/test_homepage.py` | 2 | 首页加载和关键元素 |
+| `tests/test_login.py` | 5 | 成功/失败登录和表单校验 |
+| `tests/test_report_manager.py` | 3 | 报告摘要、路径处理和失败截图附件 |
+| `tests/test_search.py` | 2 | 搜索结果和空结果 |
+| `tests/test_test_runner.py` | 7 | 命令构建、环境传参、日志回调和错误处理 |
+| `tests/test_ui_helpers.py` | 2 | 时间、耗时、错误摘要和路径格式化 |
+| `tests/test_user_settings.py` | 4 | 设置读写、校验、损坏文件回退 |
+
+覆盖率测试命令：
+
+```powershell
+python -m pytest --cov=config --cov=core --cov=database --cov=dashboard --cov-report=term-missing
+```
+
+最终测量结果：
+
+- `39 passed in 56.05s`
+- 整体行覆盖率 **80%**（共 1085 条语句，212 条未覆盖）
+- 关键模块覆盖率：`core/report_manager.py` 100%、`core/test_runner.py` 99%、`config/user_settings.py` 98%、`database/db_manager.py` 94%、`dashboard/ui_helpers.py` 89%、`dashboard/views/overview.py` 93%。
+- AppTest 冒烟测试主要验证五个页面能否加载；Test Cases 的增删改、Run Tests 的真实执行和 HTML 报告预览已通过 Playwright 真实浏览器流程验证，因此这些页面的行覆盖率不能完全代表已进行的手工交互验证。
+
+清理测试数据后，连续执行两次最终回归：
+
+```text
+39 passed in 57.16s
+39 passed in 54.53s
+```
+
+当前本地 SQLite 中保存两次干净的 39/39 运行、39 个自动登记测试用例和两份归档 HTML 报告。Practice Software Testing 是公开外部站点，偶尔可能响应较慢；如果出现页面超时，可以在 Settings 中增大超时时间，或在环境中设置 `WEBTEST_TIMEOUT_MS`。
 
 ## 系统架构
 
@@ -329,10 +379,15 @@ WebTest-Automation-Platform/
 │   │   └── smoke_page.html
 │   ├── test_browser_manager.py
 │   ├── test_cart.py
+│   ├── test_dashboard.py
 │   ├── test_database.py
 │   ├── test_homepage.py
 │   ├── test_login.py
-│   └── test_search.py
+│   ├── test_report_manager.py
+│   ├── test_search.py
+│   ├── test_test_runner.py
+│   ├── test_ui_helpers.py
+│   └── test_user_settings.py
 ├── database/
 │   ├── __init__.py
 │   ├── db_manager.py
@@ -423,7 +478,7 @@ Dependencies OK
 - Chromium 160.0.8195.19 可以正常启动并渲染本地测试页面。
 - Chromium 可以访问当前测试站点 `https://practicesoftwaretesting.com/`，返回 HTTP 200，页面标题包含 `Practice Software Testing` 和 `Toolshop`。
 
-当前项目已经完成依赖安装与导入验证、Chromium 安装与浏览器启动验证，并具备 20 条 pytest 自动化测试，覆盖浏览器层、首页、登录、搜索、购物车和数据库层。测试运行会自动生成 HTML 报告、保存失败截图并写入 SQLite 历史记录；Streamlit 管理界面已经可用，下一步进入 Phase 7。
+当前项目已经完成依赖安装与导入验证、Chromium 安装与浏览器启动验证，并具备 39 条 pytest 自动化测试，覆盖浏览器层、首页、登录、搜索、购物车、数据库层、测试执行器、界面辅助逻辑和 Streamlit 页面加载。完整测试和覆盖率测试均已通过，下一步进入 Phase 8。
 
 ### 配置登录测试账号
 
@@ -452,10 +507,10 @@ WEBTEST_USER_PASSWORD=你的演示账号密码
 python -m pytest -v
 ```
 
-当前共有 20 条测试。配置好本地 `.env` 后，正常结果的末尾为：
+当前共有 39 条测试。配置好本地 `.env` 后，正常结果的末尾为：
 
 ```text
-20 passed
+39 passed
 ```
 
 测试包含本地交互页面、浏览器层检查、数据库层检查以及 Practice Software Testing 的首页、登录、搜索和购物车测试，因此完整运行需要能够访问该站点。未配置演示账号时，3 条依赖有效凭据的登录测试会被跳过。
@@ -508,10 +563,10 @@ streamlit run dashboard/app.py
 - [x] Phase 4：测试报告与失败截图（pytest-html、报告摘要、失败截图关联）
 - [x] Phase 5：SQLite 测试历史（数据模型、DatabaseManager、自动记录和批次比较）
 - [x] Phase 6：Streamlit 管理界面（Dashboard、用例管理、实时执行、报告查看、批次对比和设置）
+- [x] Phase 7：错误处理、测试覆盖率与完整回归（39 条测试、80% 行覆盖率）
 
 ### 后续路线图
 
-- [ ] Phase 7：完善错误处理、补充测试覆盖率并执行完整回归测试
 - [ ] Phase 8：补充最终文档、界面截图、示例测试报告并完成 GitHub 展示整理
 
 ## 设计原则

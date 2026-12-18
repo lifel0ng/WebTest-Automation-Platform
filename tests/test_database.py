@@ -63,6 +63,19 @@ def test_test_case_crud(database: DatabaseManager) -> None:
     assert not database.delete_test_case(case_id)
 
 
+def test_delete_case_cascades_results(database: DatabaseManager) -> None:
+    """删除测试用例时应同步删除该用例的历史执行结果。"""
+    case_id = database.add_test_case(name="待删除用例", module="测试")
+    run = database.create_run(target_url="https://example.test/")
+    database.add_test_result(run.id, case_id, "PASS", 100)
+
+    assert database.delete_test_case(case_id)
+    assert database.get_results_for_run(run.id) == []
+    summary = database.get_run_summary(run.id)
+    assert summary is not None
+    assert summary.total == 0
+
+
 def test_invalid_database_inputs(database: DatabaseManager) -> None:
     """无效状态、重复节点和空名称应被拒绝。"""
     with pytest.raises(DatabaseManagerError):
@@ -76,6 +89,12 @@ def test_invalid_database_inputs(database: DatabaseManager) -> None:
         module="测试",
         pytest_nodeid="tests/test_demo.py::test_a",
     )
+    with pytest.raises(DatabaseManagerError):
+        database.update_test_case(case_id, status="UNKNOWN")
+    with pytest.raises(DatabaseManagerError):
+        database.update_test_case(case_id)
+    with pytest.raises(DatabaseManagerError):
+        database.update_test_case(case_id, unknown_field="x")
     with pytest.raises(DatabaseManagerError):
         database.add_test_case(
             name="用例 B",
@@ -121,6 +140,10 @@ def test_run_results_and_summary(database: DatabaseManager) -> None:
     assert finished_run.finished_at is not None
     assert finished_run.report_path == "reports/report.html"
     assert database.list_runs()[0].id == run.id
+    summaries = database.list_run_summaries()
+    assert len(summaries) == 1
+    assert summaries[0].id == run.id
+    assert summaries[0].total == 3
 
     results = database.get_results_for_run(run.id)
     assert len(results) == 3

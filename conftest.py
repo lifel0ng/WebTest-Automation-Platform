@@ -26,6 +26,11 @@ _MODULE_NAMES = {
     "cart": "购物车",
     "browser_manager": "浏览器基础",
     "database": "数据库",
+    "dashboard": "界面",
+    "report_manager": "报告管理",
+    "test_runner": "测试执行",
+    "ui_helpers": "界面工具",
+    "user_settings": "界面设置",
 }
 
 

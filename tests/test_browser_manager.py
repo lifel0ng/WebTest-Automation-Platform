@@ -45,6 +45,14 @@ def test_missing_element_raises_clear_error(browser: BrowserManager) -> None:
         browser.click("#does-not-exist")
 
 
+def test_has_text_ignores_hidden_duplicates(browser: BrowserManager) -> None:
+    """存在隐藏同名文本时，应匹配到可见文本。"""
+    browser.open_page(SMOKE_PAGE_URI)
+
+    assert browser.has_text("Duplicate status", timeout_ms=1_000)
+    assert not browser.has_text("Hidden message", timeout_ms=300)
+
+
 def test_screenshot_saves_png(
     browser: BrowserManager,
     tmp_path: Path,

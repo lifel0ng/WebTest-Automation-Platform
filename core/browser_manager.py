@@ -275,8 +275,11 @@ class BrowserManager:
         对“不应该出现文本”的负向检查，建议传入较短的 timeout_ms。
         """
         timeout = self._resolve_timeout(timeout_ms)
+        locator = self._require_page().get_by_text(text, exact=False).filter(
+            visible=True
+        )
         try:
-            self._require_page().get_by_text(text, exact=False).first.wait_for(
+            locator.first.wait_for(
                 state="visible",
                 timeout=timeout,
             )

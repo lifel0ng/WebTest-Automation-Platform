@@ -82,7 +82,14 @@ def main() -> None:
 
     page = _render_sidebar()
     show_flash()
-    PAGES[page]()
+    try:
+        PAGES[page]()
+    except DatabaseManagerError as exc:
+        st.error(f"数据库访问失败：{exc}")
+        st.caption("请检查 data/webtest.db 的读写权限，或稍后重试。")
+    except Exception as exc:
+        st.error("页面加载失败，请展开下面的错误信息进行排查。")
+        st.exception(exc)
 
 
 main()

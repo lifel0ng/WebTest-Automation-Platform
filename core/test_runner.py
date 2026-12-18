@@ -18,6 +18,8 @@ from config import settings
 class TestRunnerError(RuntimeError):
     """测试执行参数或启动过程出错时抛出的异常。"""
 
+    __test__ = False
+
 
 @dataclass(frozen=True, slots=True)
 class TestModule:
@@ -55,6 +57,8 @@ MAX_TIMEOUT_MS = 600_000
 
 class TestRunner:
     """在子进程中执行 pytest，并通过回调实时返回控制台输出。"""
+
+    __test__ = False
 
     def __init__(
         self,
@@ -96,11 +100,17 @@ class TestRunner:
     ) -> RunResult:
         """执行测试并返回运行 ID、退出码和耗时。"""
         command = self.build_command(module_keys)
+        if not isinstance(target_url, str):
+            raise TestRunnerError("目标 URL 必须是字符串")
         target_url = target_url.strip()
         parsed_url = urlparse(target_url)
         if parsed_url.scheme not in {"http", "https"} or not parsed_url.netloc:
             raise TestRunnerError("目标 URL 必须是有效的 http:// 或 https:// 地址")
-        if not MIN_TIMEOUT_MS <= int(timeout_ms) <= MAX_TIMEOUT_MS:
+        try:
+            timeout_value = int(timeout_ms)
+        except (TypeError, ValueError) as exc:
+            raise TestRunnerError("测试超时时间必须是整数") from exc
+        if not MIN_TIMEOUT_MS <= timeout_value <= MAX_TIMEOUT_MS:
             raise TestRunnerError(
                 f"超时时间必须在 {MIN_TIMEOUT_MS} 到 {MAX_TIMEOUT_MS} 毫秒之间"
             )
@@ -112,7 +122,7 @@ class TestRunner:
                 "WEBTEST_RUN_ID": run_id,
                 "WEBTEST_BASE_URL": target_url,
                 "WEBTEST_HEADLESS": "true" if headless else "false",
-                "WEBTEST_TIMEOUT_MS": str(int(timeout_ms)),
+                "WEBTEST_TIMEOUT_MS": str(timeout_value),
                 "PYTHONUTF8": "1",
                 "PYTHONIOENCODING": "utf-8",
             }
@@ -132,7 +142,7 @@ class TestRunner:
                 bufsize=1,
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
-        except OSError as exc:
+        except (OSError, ValueError) as exc:
             raise TestRunnerError(f"启动 pytest 子进程失败: {exc}") from exc
 
         return_code = 1
