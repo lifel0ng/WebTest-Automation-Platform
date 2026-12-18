@@ -4,11 +4,35 @@
 
 项目旨在将浏览器自动化、测试用例管理、测试执行、失败截图、HTML 测试报告、历史记录和可视化管理界面整合成一个完整的软件工具，而不是只提供零散的自动化脚本。
 
-> **当前状态：Phase 7（错误处理、测试覆盖率与完整回归）已完成。**
+> **项目状态：全部 8 个计划阶段已完成（最终版本）。**
 >
-> 项目现在包含完整的 Streamlit 管理界面、测试执行器、SQLite 测试历史、归档报告和覆盖率测试。当前共有 39 条 pytest 测试，全部通过，整体行覆盖率为 80%。下一步进入 Phase 8：最终文档、界面截图、示例报告和 GitHub 展示整理。
+> 项目包含 Playwright 浏览器自动化、39 条 pytest 测试、80% 行覆盖率、HTML 测试报告与失败截图、SQLite 测试历史、Streamlit 五页管理界面，以及按运行归档的测试报告。
 >
 > 最后更新：2026-12-18
+
+## 项目展示
+
+![Dashboard 测试概览](docs/screenshots/dashboard.png)
+
+Dashboard 展示测试用例总数、测试批次、通过率趋势、最近运行和测试用例状态。更多页面截图见[界面截图与示例报告](#界面截图与示例报告)，也可以直接查看[示例 HTML 测试报告](docs/sample-report.html)。
+
+## 目录
+
+- [项目展示](#项目展示)
+- [项目简介](#项目简介)
+- [功能概览](#功能概览)
+- [测试目标站点](#测试目标站点)
+- [技术栈](#技术栈)
+- [已实现功能](#已实现功能)
+- [界面截图与示例报告](#界面截图与示例报告)
+- [系统架构](#系统架构)
+- [项目结构](#项目结构)
+- [环境要求与安装](#环境要求与安装)
+- [启动 Streamlit 管理界面](#启动-streamlit-管理界面)
+- [开发进度](#开发进度)
+- [已知限制](#已知限制)
+- [设计原则](#设计原则)
+- [作者](#作者)
 
 ## 项目简介
 
@@ -23,11 +47,11 @@ WebTest Automation Platform 是一个基于 Python 的 Web 自动化测试项目
 
 项目面向正在学习 Python 与软件测试的学生、初级 QA 工程师，以及希望了解 Playwright 和 pytest 工程化实践的开发者。
 
-与单一、脚本化的浏览器自动化示例不同，本项目计划采用清晰的分层结构，将页面操作、测试逻辑、报告生成、数据存储和界面展示分别放在独立模块中，以便后续维护和扩展。
+与单一、脚本化的浏览器自动化示例不同，本项目采用清晰的分层结构，将页面操作、测试逻辑、报告生成、数据存储和界面展示分别放在独立模块中，以便后续维护和扩展。
 
-## 核心功能规划
+## 功能概览
 
-> 以下为项目的目标功能。尚未完成的部分会在实现、验证并提交后才视为可用，实际进度请看[开发进度](#开发进度)。
+> 以下功能均已实现并通过测试；详细的使用和验证说明见[已实现功能](#已实现功能)。
 
 ### 1. 浏览器自动化
 
@@ -45,7 +69,7 @@ WebTest Automation Platform 是一个基于 Python 的 Web 自动化测试项目
 
 ### 3. 自动化测试场景
 
-计划覆盖以下四类 Web 测试场景：
+覆盖以下四类 Web 测试场景：
 
 - **首页测试**：网站能否正常打开、页面标题是否正确、关键页面元素是否存在。
 - **登录测试**：正确账号能否登录、错误密码是否被拒绝、空用户名和空密码是否得到正确处理、登录成功后是否跳转到正确页面。
@@ -57,7 +81,7 @@ WebTest Automation Platform 是一个基于 Python 的 Web 自动化测试项目
 ### 4. HTML 测试报告
 
 - 使用 pytest 和 pytest-html 生成 HTML 测试报告。
-- 报告计划展示项目名称、测试开始和结束时间、测试总数、通过数、失败数、跳过数。
+- 报告展示项目名称、测试开始和结束时间、测试总数、通过数、失败数、跳过数。
 - 展示每条测试用例的执行结果、失败原因和截图路径。
 - 为失败截图提供可查看的入口，方便定位测试问题。
 
@@ -76,13 +100,13 @@ WebTest Automation Platform 是一个基于 Python 的 Web 自动化测试项目
 
 ### 7. 可视化管理界面
 
-使用 Streamlit 提供以下页面：
+Streamlit 提供以下页面：
 
-- **Dashboard**：展示测试总数、成功率、失败数量、最近一次测试时间和结果统计图表。
+- **Dashboard**：展示测试用例数、测试批次数、最近通过率、失败数量、通过率趋势和最近运行记录。
 - **Test Cases**：查看、添加、编辑和删除测试用例。
-- **Run Tests**：输入目标网站 URL、选择测试模块、开始执行测试并查看执行状态。
-- **Test Reports**：查看历史测试报告、失败截图并下载 HTML 报告。
-- **Settings**：配置浏览器、测试超时时间、默认测试网站和报告保存位置。
+- **Run Tests**：输入目标网站 URL、选择测试模块、开始执行测试并实时查看执行状态。
+- **Test Reports**：查看历史测试运行、失败截图、批次对比并下载或预览 HTML 报告。
+- **Settings**：配置界面默认 URL、浏览器无头模式和测试超时时间，查看凭据状态和数据文件位置。
 
 ## 测试目标站点
 
@@ -311,6 +335,24 @@ python -m pytest --cov=config --cov=core --cov=database --cov=dashboard --cov-re
 
 当前本地 SQLite 中保存两次干净的 39/39 运行、39 个自动登记测试用例和两份归档 HTML 报告。Practice Software Testing 是公开外部站点，偶尔可能响应较慢；如果出现页面超时，可以在 Settings 中增大超时时间，或在环境中设置 `WEBTEST_TIMEOUT_MS`。
 
+## 界面截图与示例报告
+
+以下截图均来自最终代码和最终本地数据（2 次完整运行，每次 39/39 通过）下的真实 Streamlit 界面。
+
+| Test Cases | Run Tests |
+|---|---|
+| ![Test Cases 页面](docs/screenshots/test-cases.png) | ![Run Tests 页面](docs/screenshots/run-tests.png) |
+| **Test Reports** | **批次对比** |
+| ![Test Reports 页面](docs/screenshots/test-reports.png) | ![批次对比页面](docs/screenshots/batch-comparison.png) |
+| **HTML 报告预览** | **Settings** |
+| ![HTML 报告预览](docs/screenshots/report-preview.png) | ![Settings 页面](docs/screenshots/settings.png) |
+
+### 示例 HTML 测试报告
+
+[打开示例 HTML 测试报告](docs/sample-report.html)
+
+该报告来自最终 39 条测试的完整运行，由 pytest-html 生成，为自包含 HTML 文件，包含项目摘要、开始/结束时间、环境信息、通过统计和测试用例结果。GitHub 文件页面可能以源码形式显示 HTML；克隆仓库或下载文件后，用浏览器打开查看效果最佳。
+
 ## 系统架构
 
 ```mermaid
@@ -344,7 +386,7 @@ flowchart TD
 
 ## 项目结构
 
-当前仓库已经包含 Streamlit 管理界面、启动入口、测试执行器和界面设置模块，以及根目录下的 pytest 报告与历史钩子、`.env.example`、`config/` 配置、`core/` 浏览器与报告管理模块、`pages/` 页面对象层、`database/` 数据访问层和 `tests/` 自动化测试。下面的目录树同时展示当前结构和后续目标结构，尚未创建的文件将在后续阶段逐步添加：
+当前仓库已经包含 Streamlit 管理界面、启动入口、测试执行器、界面设置模块、自动化测试、界面截图和示例报告，以及根目录下的 pytest 报告与历史钩子、`.env.example`、`config/` 配置、`core/` 浏览器与报告管理模块、`pages/` 页面对象层和 `database/` 数据访问层。下面的目录树同时展示当前结构和后续扩展预留结构，尚未创建的文件属于可选的后续方向：
 
 ```text
 WebTest-Automation-Platform/
@@ -403,6 +445,16 @@ WebTest-Automation-Platform/
 │       ├── run_tests.py
 │       ├── test_reports.py
 │       └── settings_page.py
+├── docs/
+│   ├── sample-report.html
+│   └── screenshots/
+│       ├── batch-comparison.png
+│       ├── dashboard.png
+│       ├── report-preview.png
+│       ├── run-tests.png
+│       ├── settings.png
+│       ├── test-cases.png
+│       └── test-reports.png
 ├── utils/
 │   ├── __init__.py
 │   └── helpers.py
@@ -478,7 +530,7 @@ Dependencies OK
 - Chromium 160.0.8195.19 可以正常启动并渲染本地测试页面。
 - Chromium 可以访问当前测试站点 `https://practicesoftwaretesting.com/`，返回 HTTP 200，页面标题包含 `Practice Software Testing` 和 `Toolshop`。
 
-当前项目已经完成依赖安装与导入验证、Chromium 安装与浏览器启动验证，并具备 39 条 pytest 自动化测试，覆盖浏览器层、首页、登录、搜索、购物车、数据库层、测试执行器、界面辅助逻辑和 Streamlit 页面加载。完整测试和覆盖率测试均已通过，下一步进入 Phase 8。
+当前项目已经完成依赖安装与导入验证、Chromium 安装与浏览器启动验证，并具备 39 条 pytest 自动化测试，覆盖浏览器层、首页、登录、搜索、购物车、数据库层、测试执行器、界面辅助逻辑和 Streamlit 页面加载。完整测试、覆盖率测试和真实界面验证均已通过。
 
 ### 配置登录测试账号
 
@@ -564,10 +616,25 @@ streamlit run dashboard/app.py
 - [x] Phase 5：SQLite 测试历史（数据模型、DatabaseManager、自动记录和批次比较）
 - [x] Phase 6：Streamlit 管理界面（Dashboard、用例管理、实时执行、报告查看、批次对比和设置）
 - [x] Phase 7：错误处理、测试覆盖率与完整回归（39 条测试、80% 行覆盖率）
+- [x] Phase 8：最终文档、界面截图、示例测试报告和 GitHub 展示整理
 
-### 后续路线图
+全部 8 个计划阶段已完成。
 
-- [ ] Phase 8：补充最终文档、界面截图、示例测试报告并完成 GitHub 展示整理
+### 后续可扩展方向（可选）
+
+- 接入 GitHub Actions，自动执行回归测试并发布覆盖率报告。
+- 增加 API 测试、更多浏览器兼容性测试和视觉回归测试。
+- 为 Streamlit 界面增加多用户、登录权限和运行历史清理功能。
+- 增加测试运行趋势、模块维度和失败原因的更多可视化分析。
+
+## 已知限制
+
+- 业务测试针对 Practice Software Testing 的页面结构，切换到其他站点时需要同步调整页面对象和选择器。
+- 登录测试需要本地 `.env` 中的演示账号；未配置时依赖有效账号的测试会被跳过。
+- 公开练习站点可能出现网络波动；可在 Settings 或 `WEBTEST_TIMEOUT_MS` 中调整超时。
+- Streamlit 界面定位为本地作品集工具，默认不包含用户登录和多用户权限控制。
+- 手动新增的测试用例用于管理和记录，不会自动生成 pytest 可执行代码；自动化执行由 `tests/` 中的 pytest 模块完成。
+- 覆盖率统计范围为 `config/`、`core/`、`database/` 和 `dashboard/` 的 Python 代码；界面交互另通过 AppTest 冒烟测试和真实浏览器流程验证。
 
 ## 设计原则
 
@@ -585,4 +652,4 @@ streamlit run dashboard/app.py
 - GitHub：[@lifel0ng](https://github.com/lifel0ng)
 - 项目仓库：[WebTest-Automation-Platform](https://github.com/lifel0ng/WebTest-Automation-Platform)
 
-本项目是个人学习与求职作品集项目，目前正在持续开发中。
+本项目是个人学习与求职作品集项目，当前版本已完成全部计划阶段。
