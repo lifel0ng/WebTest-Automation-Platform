@@ -6,7 +6,7 @@
 
 > **当前状态：Phase 3（业务自动化测试）进行中。**
 >
-> 已选定统一的公开练习站点 Practice Software Testing，并实现页面对象层、首页测试和登录测试。当前共有 10 条 pytest 测试，全部通过；下一步将实现搜索测试。
+> 已选定统一的公开练习站点 Practice Software Testing，并实现页面对象层、首页测试、登录测试和搜索测试。当前共有 12 条 pytest 测试，全部通过；下一步将实现购物车测试。
 >
 > 最后更新：2026-12-18
 
@@ -168,7 +168,15 @@ with BrowserManager(headless=True, timeout_ms=10_000) as browser:
 
 `python-dotenv` 会在测试启动时加载项目根目录的 `.env`。未配置凭据时，依赖有效演示账号的 3 条登录测试会被跳过。
 
-目前项目共有 10 条 pytest 测试。运行方式见[运行自动化测试](#运行自动化测试)。
+### 搜索页面对象与搜索测试
+
+已添加搜索页面对象和 2 条搜索测试：
+
+- `pages/search_page.py`：继承 HomePage，封装关键词输入、提交搜索、读取结果名称和检查无结果提示。
+- `tests/test_search.py`：验证搜索 `Pliers` 返回 4 个匹配商品，以及无匹配时显示 `No products found`。
+- 搜索测试会先等待初始商品列表加载完成，再提交关键词；结果数量使用 Playwright 的 `expect` 自动重试等待。
+
+目前项目共有 12 条 pytest 测试。运行方式见[运行自动化测试](#运行自动化测试)。
 
 ## 系统架构（规划）
 
@@ -314,7 +322,7 @@ Dependencies OK
 - Chromium 160.0.8195.19 可以正常启动并渲染本地测试页面。
 - Chromium 可以访问当前测试站点 `https://practicesoftwaretesting.com/`，返回 HTTP 200，页面标题包含 `Practice Software Testing` 和 `Toolshop`。
 
-当前项目已经完成依赖安装与导入验证、Chromium 安装与浏览器启动验证，并具备 10 条 pytest 自动化测试，覆盖浏览器层、首页和登录流程。HTML 测试报告、SQLite 历史记录和 Streamlit 界面将在后续阶段实现。
+当前项目已经完成依赖安装与导入验证、Chromium 安装与浏览器启动验证，并具备 12 条 pytest 自动化测试，覆盖浏览器层、首页、登录和搜索流程。HTML 测试报告、SQLite 历史记录和 Streamlit 界面将在后续阶段实现。
 
 ### 配置登录测试账号
 
@@ -343,13 +351,13 @@ WEBTEST_USER_PASSWORD=你的演示账号密码
 python -m pytest -v
 ```
 
-当前共有 10 条测试。配置好本地 `.env` 后，正常结果的末尾为：
+当前共有 12 条测试。配置好本地 `.env` 后，正常结果的末尾为：
 
 ```text
-10 passed
+12 passed
 ```
 
-测试包含本地交互页面、浏览器层检查以及 Practice Software Testing 的首页和登录测试，因此完整运行需要能够访问该站点。未配置演示账号时，3 条依赖有效凭据的登录测试会被跳过。
+测试包含本地交互页面、浏览器层检查以及 Practice Software Testing 的首页、登录和搜索测试，因此完整运行需要能够访问该站点。未配置演示账号时，3 条依赖有效凭据的登录测试会被跳过。
 
 ## 开发进度
 
@@ -361,7 +369,8 @@ python -m pytest -v
 - [x] 实现首页自动化测试（2 条）
 - [x] 创建 LoginPage 登录页面对象
 - [x] 配置本地 `.env` 凭据管理并实现登录测试（5 条）
-- [ ] 实现搜索测试
+- [x] 创建 SearchPage 搜索页面对象
+- [x] 实现搜索测试（2 条）
 - [ ] 实现购物车测试
 
 ### 已完成阶段

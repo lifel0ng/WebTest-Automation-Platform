@@ -3,5 +3,6 @@
 from .base_page import BasePage
 from .home_page import HomePage
 from .login_page import LoginPage
+from .search_page import SearchPage
 
-__all__ = ["BasePage", "HomePage", "LoginPage"]
+__all__ = ["BasePage", "HomePage", "LoginPage", "SearchPage"]
