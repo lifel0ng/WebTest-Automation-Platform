@@ -4,9 +4,9 @@
 
 项目旨在将浏览器自动化、测试用例管理、测试执行、失败截图、HTML 测试报告、历史记录和可视化管理界面整合成一个完整的软件工具，而不是只提供零散的自动化脚本。
 
-> **当前状态：Phase 1（环境搭建）已完成。**
+> **当前状态：Phase 2（浏览器自动化）进行中。**
 >
-> 已完成 Windows 开发环境检查、项目目录和虚拟环境创建、核心依赖安装、Chromium 浏览器安装和启动验证，以及 Git 与 GitHub 仓库初始化。Phase 2 浏览器自动化开发将在下一步开始。
+> Phase 1 已完成。当前已实现 `core/browser_manager.py`，封装 Chromium 浏览器的启动与关闭、页面打开、点击、输入、表单提交，以及标题、文本、元素可见性和页面加载状态检查。下一步将编写第一个正式的 pytest 自动化测试。
 >
 > 最后更新：2026-12-18
 
@@ -99,6 +99,32 @@ WebTest Automation Platform 是一个基于 Python 的 Web 自动化测试项目
 
 主要依赖的版本已固定在 [requirements.txt](requirements.txt) 中，以便复现开发环境。当前已验证的开发环境为 **Windows 11 + Python 3.14.6**。
 
+## 已实现功能
+
+### 浏览器管理模块
+
+当前已实现 `core/browser_manager.py`。它在 Playwright 的基础上封装了浏览器生命周期和常用页面操作：
+
+- 启动和关闭 Chromium，支持使用 `with` 上下文管理器自动清理资源。
+- 打开 URL、等待 DOM 加载，并支持设置页面导航和元素操作超时时间。
+- 点击元素、填写输入框、提交表单和读取元素文本。
+- 检查页面标题、页面是否加载、指定文本是否存在以及元素是否可见。
+- 将 Playwright 的底层异常转换为统一的 `BrowserManagerError`。
+- 提供 `page` 属性，方便后续页面对象层和测试代码进行更高级的 Playwright 操作。
+
+使用示例：
+
+```python
+from core.browser_manager import BrowserManager
+
+with BrowserManager(headless=True, timeout_ms=10_000) as browser:
+    browser.open_page("https://www.saucedemo.com/")
+    assert browser.get_title() == "Swag Labs"
+    assert browser.is_visible("#login-button")
+```
+
+该模块已使用本地交互页面和公开练习网站 Sauce Demo 进行实际验证，覆盖输入、点击、表单提交、页面文本和元素检查、错误处理以及关闭后的资源保护。正式的 pytest 自动化测试将在下一步加入。
+
 ## 系统架构（规划）
 
 ```mermaid
@@ -129,9 +155,9 @@ flowchart TD
 
 > 架构为当前设计规划，实际实现时可能根据测试和开发需要进行调整。
 
-## 项目结构（规划）
+## 项目结构
 
-当前仓库已经包含根目录下的 `.gitignore`、`README.md` 和 `requirements.txt`。下面的目录树表示项目的最终目标结构，其余文件将在后续阶段逐步创建：
+当前仓库已经包含根目录下的初始化文件和 `core/` 浏览器管理模块。下面的目录树同时展示当前结构和后续目标结构，尚未创建的文件将在后续阶段逐步添加：
 
 ```text
 WebTest-Automation-Platform/
@@ -242,19 +268,21 @@ Dependencies OK
 
 ## 开发进度
 
-### 当前阶段：Phase 1 环境搭建（已完成）
+### 当前阶段：Phase 2 浏览器自动化（进行中）
 
-- [x] 检查 Windows 开发环境
-- [x] 创建项目目录和 `.venv` 虚拟环境
-- [x] 安装并验证 Python 依赖
-- [x] 初始化本地 Git 仓库并推送到 GitHub
-- [x] 安装 Playwright Chromium 并验证浏览器能够启动
+- [x] 创建 `core/browser_manager.py`，封装 Chromium 启动、关闭和页面操作
+- [x] 支持打开 URL、点击元素、填写输入框和提交表单
+- [x] 支持页面标题、文本、元素可见性和页面加载状态检查
+- [x] 封装 Playwright 异常并验证资源释放
+- [x] 使用本地交互页面和 Sauce Demo 完成实际验证
+- [ ] 编写第一个正式的 pytest 自动化测试（下一步）
 
-Phase 1 已全部完成，接下来进入 Phase 2：浏览器自动化。
+### 已完成阶段
+
+- [x] Phase 1：环境搭建（Windows 环境、虚拟环境、依赖、Chromium 和 Git/GitHub）
 
 ### 后续路线图
 
-- [ ] Phase 2：实现浏览器管理模块和第一个自动化测试
 - [ ] Phase 3：建立测试用例系统并实现首页、登录、搜索、购物车测试
 - [ ] Phase 4：集成 pytest-html 报告和失败截图
 - [ ] Phase 5：建立 SQLite 数据库并保存测试执行记录
