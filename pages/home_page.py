@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from core.browser_manager import BrowserManager
+from core.browser_manager import BrowserManager, BrowserManagerError
 from pages.base_page import BasePage
 
 
@@ -40,3 +40,15 @@ class HomePage(BasePage):
         # 先等待至少一个商品链接出现，避免 Angular 页面尚未渲染完成时统计为 0。
         self.browser.is_visible(self.PRODUCT_LINK, timeout_ms=timeout_ms)
         return self.browser.page.locator(self.PRODUCT_LINK).count()
+
+    def first_product_path(self) -> str:
+        """返回首页第一个商品详情页的相对路径。"""
+        if not self.browser.is_visible(self.PRODUCT_LINK):
+            raise BrowserManagerError("首页商品列表未加载，无法获取商品链接")
+
+        href = self.browser.page.locator(
+            self.PRODUCT_LINK
+        ).first.get_attribute("href")
+        if not href:
+            raise BrowserManagerError("首页商品链接缺少 href 属性")
+        return href
